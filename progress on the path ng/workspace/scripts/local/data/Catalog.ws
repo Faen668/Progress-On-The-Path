@@ -712,10 +712,39 @@ statemachine class CPotP_Catalog
 			Register(sorted[Idx]);
 			current_section.entries.PushBack(sorted[Idx]);
 		}
+		LinkUpgrades(sorted);
 
 		sections.PushBack(current_section);
 		pending.Clear();
 		current_section = NULL;
+	}
+
+	//---------------------------------------------------
+
+	// One section's at a time, as every school's pieces go by the same names
+	private function LinkUpgrades(section_entries: array<CPotP_Entry>)
+	{
+		var lower, upper	: CPotP_Entry;
+		var Idx, Jdx		: int;
+
+		for (Idx = 0; Idx < section_entries.Size(); Idx += 1)
+		{
+			lower = section_entries[Idx];
+			if (lower.upgrade_group == "")
+			{
+				continue;
+			}
+			for (Jdx = 0; Jdx < section_entries.Size(); Jdx += 1)
+			{
+				upper = section_entries[Jdx];
+				if (upper.upgrade_group == lower.upgrade_group && upper.upgrade_tier == lower.upgrade_tier + 1)
+				{
+					lower.upgrade_above = upper;
+					upper.upgrade_below = lower;
+					break;
+				}
+			}
+		}
 	}
 
 	//---------------------------------------------------

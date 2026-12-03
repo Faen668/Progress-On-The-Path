@@ -63,6 +63,8 @@ class CPotP_Entry
 	var upgrade_group	: string;	// a piece of witcher gear: its tiers share this, and the overlay shows them as one row
 	var upgrade_tier	: int;		// from 0, the plain piece
 	var upgrade_tiers	: int;		// how many tiers the piece has
+	var upgrade_above	: CPotP_Entry;	// the same piece's next tier, crafted from this one, and the one it's crafted from
+	var upgrade_below	: CPotP_Entry;
 	var card_names		: array<name>;
 	var card_type		: PotP_Preview_CardType;
 

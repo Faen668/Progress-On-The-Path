@@ -361,7 +361,25 @@ class CPotP_StatusResolver
 
 	//---------------------------------------------------
 
+	// A tier of witcher gear is crafted from the one below, which is used up: having had a better one means he had this
 	private function IsItemCollected(tracked: CPotP_Entry) : bool
+	{
+		var tier : CPotP_Entry = tracked;
+
+		while (tier)
+		{
+			if (WasItemHad(tier))
+			{
+				return true;
+			}
+			tier = tier.upgrade_above;
+		}
+		return false;
+	}
+
+	//---------------------------------------------------
+
+	private function WasItemHad(tracked: CPotP_Entry) : bool
 	{
 		var min_quality, max_quality	: int;
 		var variation					: name;
@@ -380,7 +398,8 @@ class CPotP_StatusResolver
 			variation = tracked.variations[Idx];
 			player_inventory.GetItemQualityFromName(variation, min_quality, max_quality);
 
-			if (min_quality < 4)
+			// Horse gear has no quality of its own, whatever its colour
+			if (min_quality < 4 && tracked.sub_filter != PotP_U_Horse)
 			{
 				continue;
 			}

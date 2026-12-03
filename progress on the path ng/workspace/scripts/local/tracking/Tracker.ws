@@ -522,6 +522,7 @@ state Processing in CPotP_Tracker
 		var items		: array<name> = parent.queued_items;
 		var events		: array<CPotP_Entry> = parent.queued_events;
 		var tracked		: CPotP_Entry;
+		var lower		: CPotP_Entry;
 		var Idx			: int;
 
 		parent.ClearQueue();
@@ -547,6 +548,14 @@ state Processing in CPotP_Tracker
 			if (tracked)
 			{
 				parent.Apply(tracked, parent.resolver.Evaluate(tracked), PotP_Src_Background);
+
+				// The tiers it was crafted from, if they were never seen: without a word, as they're old news
+				lower = tracked.upgrade_below;
+				while (lower)
+				{
+					parent.Apply(lower, parent.resolver.Evaluate(lower), PotP_Src_Silent);
+					lower = lower.upgrade_below;
+				}
 			}
 		}
 
