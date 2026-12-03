@@ -28,8 +28,7 @@ the mod's window doesn't open and events are not tracked.
 2. Copy the 'bin', 'dlc' and 'mods' folders into your Witcher 3 directory.
    (The folder that contains 'bin', 'content' and 'mods'.)
 
-   - 'bin\x64_dx12\PotpOverlay.asi' draws the mod's window. It needs the
-     DirectX 12 version of the game.
+   - 'bin\x64_dx12\PotpOverlay.asi' draws the mod's window.
    - 'dlc\dlcProgressOnThePathNG' holds the two reward swords, Pathfinder and
      Navigator.
    - 'mods\modProgressOnThePathNG' is the mod itself.
@@ -184,7 +183,7 @@ The window doesn't open, or there's no prompt on the radial menu
 - Check that the game hasn't turned the mod off: see 'The game says some mods
   failed to load' below.
 - Check that 'PotpOverlay.asi' and Ultimate ASI Loader's 'winmm.dll' are in
-  'bin\x64_dx12', and that you're running the DirectX 12 version of the game.
+  'bin\x64_dx12'.
 - 'bin\x64_dx12\potp_overlay.log' says what the overlay found when it started.
 
 The game says some mods failed to load

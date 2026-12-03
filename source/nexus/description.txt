@@ -29,7 +29,7 @@ If you've used an earlier version, forget the text previews, the Glossary pages 
 
 [size=5][b]Requirements[/b][/size]
 [list]
-[*][b]The Witcher 3: Wild Hunt, Remastered[/b], running in [b]DirectX 12[/b]. The window doesn't work in DirectX 11.[/*]
+[*][b]The Witcher 3: Wild Hunt, Remastered[/b].[/*]
 [*][b][url=https://www.nexusmods.com/witcher3/mods/15527]Native Quest Hook[/url] 1.1.1 or newer[/b]: tells Progress on the Path when the game's random events start and finish. [b]The mod won't load without it.[/b] Install both of its parts, the one in [i]mods[/i] and the one in [i]bin[/i].[/*]
 [*][b][url=https://www.nexusmods.com/witcher3/mods/13671]Ultimate ASI Loader[/url][/b] (the [i]winmm.dll[/i] version): loads Native Quest Hook and Progress on the Path's window. Without it, the window doesn't open and random events aren't tracked.[/*]
 [/list]
@@ -206,7 +206,7 @@ Every setting is in the window's own [b]Settings[/b] tab, each with an explanati
 [*]Install [url=https://www.nexusmods.com/witcher3/mods/13671]Ultimate ASI Loader[/url]. It adds [i]bin\x64_dx12\winmm.dll[/i].[/*]
 [*]Install [url=https://www.nexusmods.com/witcher3/mods/15527]Native Quest Hook[/url]. It adds [i]bin\x64_dx12\NativeQuestHook.asi[/i] and [i]mods\modzzz_NativeQuestHook[/i].[/*]
 [*]Extract Progress on the Path and copy its [b]bin[/b], [b]dlc[/b] and [b]mods[/b] folders into your Witcher 3 folder (the one that already has [i]bin[/i], [i]content[/i] and [i]mods[/i] in it).[/*]
-[*]Start the game in DirectX 12 and load a save. That's it![/*]
+[*]Start the game and load a save. That's it![/*]
 [/list]
 When you're done, you should have all of these:
 [code]bin\x64_dx12\winmm.dll
@@ -267,9 +267,6 @@ Yes. Progress on the Path is built on it and won't load without it. It's also wh
 [b]Do I still need Shared Utils or Script Merger?[/b]
 Not for this mod.
 
-[b]Does it work in DirectX 11?[/b]
-No. The window needs DirectX 12, and it's where everything is shown.
-
 [b]Does it work on the classic version (1.32) or 4.04?[/b]
 No. This edition is made for The Witcher 3 Remastered only.
 
@@ -327,7 +324,6 @@ The mod's own text is in English. Names that come from the game, such as quests,
 [b]The window doesn't open, or there's no prompt on the radial menu[/b]
 [list]
 [*]Check that the game hasn't turned the mod off. See [b]Turn it back on[/b] above.[/*]
-[*]Check that you're running the game in DirectX 12.[/*]
 [*]Check that [i]winmm.dll[/i] and [i]PotpOverlay.asi[/i] are both in [i]bin\x64_dx12[/i].[/*]
 [*]Read [i]bin\x64_dx12\potp_overlay.log[/i]. It says what happened when it started. If there's no log, the ASI loader isn't working.[/*]
 [/list]
