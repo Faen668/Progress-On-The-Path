@@ -32,13 +32,8 @@ namespace
 	using CreateSwapChain_t = HRESULT(STDMETHODCALLTYPE*)(IDXGIFactory*, IUnknown*, DXGI_SWAP_CHAIN_DESC*, IDXGISwapChain**);
 	using CreateSwapChainForHwnd_t = HRESULT(STDMETHODCALLTYPE*)(IDXGIFactory2*, IUnknown*, HWND, const DXGI_SWAP_CHAIN_DESC1*, const DXGI_SWAP_CHAIN_FULLSCREEN_DESC*, IDXGIOutput*, IDXGISwapChain1**);
 
-	Present_t oPresent;
-	Present1_t oPresent1;
 	CreateSwapChain_t oCreateSwapChain;
 	CreateSwapChainForHwnd_t oCreateForHwnd;
-
-	using SetColorSpace1_t = HRESULT(STDMETHODCALLTYPE*)(IDXGISwapChain3*, DXGI_COLOR_SPACE_TYPE);
-	SetColorSpace1_t oSetColorSpace1;
 
 	constexpr UINT kMaxBuffers = 16;
 	constexpr UINT kImGuiSrvs = 8;     // ImGui's own, for the fonts
@@ -127,8 +122,6 @@ float4 PS(float4 pos : SV_Position) : SV_Target
 		DXGI_FORMAT compFormat = DXGI_FORMAT_UNKNOWN;
 	} r;
 
-	std::atomic<int> g_colourSpace{ -1 };   // what the game last gave SetColorSpace1, -1 before it has
-
 	// Waits for the card to pass value, in short steps that notice a removed device. False if it hasn't by maxMs,
 	// or the device has gone: then nothing it may still be using must be reset or freed.
 	bool WaitForFence(UINT64 value, DWORD maxMs)
@@ -153,7 +146,7 @@ float4 PS(float4 pos : SV_Position) : SV_Target
 		return true;
 	}
 
-	constexpr DWORD kHookDelayMs = 5000;
+	constexpr DWORD kDrawDelayMs = 5000;
 
 	// Every swapchain made lately, and the queue it presents on. The swapchains themselves are never kept referenced.
 	// Frame generation (AMD's, Intel's) takes the place of the game's swapchain: it lets go of that one and makes its
@@ -168,7 +161,19 @@ float4 PS(float4 pos : SV_Position) : SV_Target
 	std::vector<Made> g_made;   // oldest first
 	unsigned g_madeCount = 0;
 	constexpr size_t kMadeKept = 8;
-	std::atomic<void**> g_presentTable{ nullptr }, g_present1Table{ nullptr };   // their methods, which belong to dxgi.dll
+
+	// Present is watched on each swapchain the game makes, by giving that one object a copy of its methods' table with
+	// ours in it. dxgi.dll's own table, which every swapchain shares, is never touched. Other overlays (Steam's, on every
+	// new swapchain) read that one to find what to hook: if ours is there they hook it as well as dxgi's, and the two
+	// call each other until the stack runs out. Frame generation turned on or off makes a new swapchain, so it did that.
+	constexpr size_t kTableMax = 128, kTables = 8;
+	struct Table
+	{
+		std::atomic<void**> real{ nullptr };
+		void* copy[kTableMax + 1]{};   // the first is what's kept before a table: its class
+	};
+	Table g_tables[kTables];
+	std::atomic<bool> g_drawing{ false };   // once the game, and whatever else draws on it, has settled
 	std::atomic<unsigned long long> g_presents{ 0 };
 	thread_local int g_inPresent = 0;
 	float g_fontScale = 1.f;
@@ -191,19 +196,89 @@ float4 PS(float4 pos : SV_Position) : SV_Target
 		return PatchTable(*static_cast<void***>(object), slot, hook, original);
 	}
 
-	// Whether the game's in HDR, and which kind, is only said here: the format alone can't tell HDR10 from 10-bit SDR
-	HRESULT STDMETHODCALLTYPE hkSetColorSpace1(IDXGISwapChain3* sc, DXGI_COLOR_SPACE_TYPE space)
+	HRESULT STDMETHODCALLTYPE hkPresent(IDXGISwapChain* sc, UINT interval, UINT flags);
+	HRESULT STDMETHODCALLTYPE hkPresent1(IDXGISwapChain1* sc, UINT interval, UINT flags, const DXGI_PRESENT_PARAMETERS* params);
+
+	// The swapchain's own table, behind our copy. Read as it's called, so a hook put in it since is kept.
+	void** RealTable(void* swapchain)
 	{
-		const HRESULT hr = oSetColorSpace1(sc, space);
-		if (SUCCEEDED(hr) && g_colourSpace.exchange(static_cast<int>(space)) != static_cast<int>(space))
-			Log("the game set the colour space to %d", static_cast<int>(space));
-		return hr;
+		void** const now = *static_cast<void***>(swapchain);
+		for (Table& t : g_tables)
+			if (now == t.copy + 1)
+				return t.real.load();
+		return g_tables[0].real.load();   // something has put its own table over ours
+	}
+
+	// With g_madeMutex held
+	void WatchPresent(IDXGISwapChain* swapchain)
+	{
+		IDXGISwapChain1* swapchain1 = nullptr;
+		const bool has1 = SUCCEEDED(swapchain->QueryInterface(IID_PPV_ARGS(&swapchain1))) && static_cast<void*>(swapchain1) == swapchain;
+		if (swapchain1)
+			swapchain1->Release();
+
+		void** const real = *reinterpret_cast<void***>(swapchain);
+		Table* free = nullptr;
+		for (Table& t : g_tables)
+		{
+			if (real == t.copy + 1)
+				return;   // ours already
+			if (t.real.load() == real)
+			{
+				*reinterpret_cast<void***>(swapchain) = t.copy + 1;
+				return;
+			}
+			if (!free && !t.real.load())
+				free = &t;
+		}
+		if (!free)
+		{
+			Log("no room to watch another kind of swapchain");
+			return;
+		}
+		// All of it, as dxgi has methods of its own after the ones it shares: to the first that isn't code
+		MEMORY_BASIC_INFORMATION page{};
+		if (!VirtualQuery(real, &page, sizeof(page)))
+			return;
+		const size_t room = (static_cast<char*>(page.BaseAddress) + page.RegionSize - reinterpret_cast<char*>(real)) / sizeof(void*);
+		size_t count = 0;
+		for (; count < std::min(kTableMax, room); ++count)
+		{
+			MEMORY_BASIC_INFORMATION code{};
+			if (!VirtualQuery(real[count], &code, sizeof(code)) || code.State != MEM_COMMIT
+				|| !(code.Protect & (PAGE_EXECUTE | PAGE_EXECUTE_READ | PAGE_EXECUTE_READWRITE | PAGE_EXECUTE_WRITECOPY)))
+				break;
+			free->copy[count + 1] = real[count];
+		}
+		if (count < (has1 ? 29u : 18u))
+		{
+			Log("the swapchain's methods can't be read: %zu", count);
+			return;
+		}
+		free->copy[0] = reinterpret_cast<char*>(real) > static_cast<char*>(page.BaseAddress) ? real[-1] : nullptr;
+		free->copy[1 + 8] = reinterpret_cast<void*>(hkPresent);
+		if (has1)
+			free->copy[1 + 22] = reinterpret_cast<void*>(hkPresent1);
+		free->real = real;
+		*reinterpret_cast<void***>(swapchain) = free->copy + 1;
+
+		HMODULE owner = nullptr;
+		char name[MAX_PATH] = "?";
+		if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, static_cast<LPCSTR>(real[8]), &owner))
+			GetModuleFileNameA(owner, name, MAX_PATH);
+		Log("watching Present, which is %p in %s (%zu methods)", real[8], name, count);
 	}
 
 	void RememberSwapchain(IUnknown* device, IDXGISwapChain* swapchain)
 	{
 		ID3D12CommandQueue* queue = nullptr;
-		if (!swapchain || !device || FAILED(device->QueryInterface(IID_PPV_ARGS(&queue))))
+		DXGI_SWAP_CHAIN_DESC desc{};
+		if (!swapchain || !device || FAILED(swapchain->GetDesc(&desc)))
+			return;
+		// Other overlays make a tiny one for a moment, to find the methods they hook: it has to look as dxgi made it
+		if (desc.BufferDesc.Width < 640 || desc.BufferDesc.Height < 360)
+			return Log("a swapchain of %ux%u, left alone", desc.BufferDesc.Width, desc.BufferDesc.Height);
+		if (FAILED(device->QueryInterface(IID_PPV_ARGS(&queue))))
 			return;
 		{
 			std::lock_guard lock(g_madeMutex);
@@ -215,26 +290,9 @@ float4 PS(float4 pos : SV_Position) : SV_Target
 				g_made.erase(oldest);
 			}
 			g_made.push_back({ swapchain, queue, ++g_madeCount });
-		}
-		// Hooked at once, as the game sets the colour space straight after making the swapchain. Nothing else
-		// (Steam's overlay, say) is known to hook this one, so there's no reason to wait as Present does.
-		g_colourSpace = -1;
-		IDXGISwapChain3* swapchain3 = nullptr;
-		if (SUCCEEDED(swapchain->QueryInterface(IID_PPV_ARGS(&swapchain3))))
-		{
-			void** table = *reinterpret_cast<void***>(swapchain3);
-			if (table[38] != reinterpret_cast<void*>(hkSetColorSpace1))
-				PatchVtable(swapchain3, 38, hkSetColorSpace1, oSetColorSpace1);
-			swapchain3->Release();
+			WatchPresent(swapchain);
 		}
 		Log("swapchain %p created on queue %p", swapchain, queue);
-		IDXGISwapChain1* swapchain1 = nullptr;
-		if (SUCCEEDED(swapchain->QueryInterface(IID_PPV_ARGS(&swapchain1))))
-		{
-			g_present1Table = *reinterpret_cast<void***>(swapchain1);
-			swapchain1->Release();
-		}
-		g_presentTable = *reinterpret_cast<void***>(swapchain);   // last: InstallD3D12Hooks waits for it
 	}
 
 	HRESULT STDMETHODCALLTYPE hkCreateSwapChain(IDXGIFactory* f, IUnknown* dev, DXGI_SWAP_CHAIN_DESC* d, IDXGISwapChain** out)
@@ -303,15 +361,17 @@ float4 PS(float4 pos : SV_Position) : SV_Target
 
 	DXGI_FORMAT RtvFormat(DXGI_FORMAT f);
 
+	// The game picks its back buffer's format and its colour space together, from the one setting: 8-bit for SDR, 10-bit
+	// for HDR10, 16-bit float for scRGB. So the format says which it's in. SetColorSpace1 must never be hooked to find
+	// out: Steam's overlay hooks it too, and with a second swapchain (frame generation's) the two call each other forever.
 	int ModeFor(DXGI_FORMAT view)
 	{
-		const int space = g_colourSpace.load();
-		if (space == DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020 && (view == DXGI_FORMAT_R10G10B10A2_UNORM || view == DXGI_FORMAT_R16G16B16A16_FLOAT))
-			return kPq;
-		// A 16-bit float swapchain is linear scRGB unless the game says otherwise, as Windows treats it
-		if (view == DXGI_FORMAT_R16G16B16A16_FLOAT && (space == -1 || space == DXGI_COLOR_SPACE_RGB_FULL_G10_NONE_P709))
-			return kScRgb;
-		return kSdr;
+		switch (view)
+		{
+		case DXGI_FORMAT_R10G10B10A2_UNORM: return kPq;
+		case DXGI_FORMAT_R16G16B16A16_FLOAT: return kScRgb;
+		default: return kSdr;
+		}
 	}
 
 	// White for the window, in nits: the game's Paper White, or the setting, never past the TV's peak
@@ -719,7 +779,7 @@ float4 PS(float4 pos : SV_Position) : SV_Target
 		if (FAILED(swapchain->GetBuffer(index, IID_PPV_ARGS(&buffer))))
 			return;
 
-		// HDR turned on or off changes the format, and the colour space says which HDR it is
+		// HDR turned on or off changes the format
 		const D3D12_RESOURCE_DESC bufferDesc = buffer->GetDesc();
 		const DXGI_FORMAT view = RtvFormat(bufferDesc.Format);
 		const int mode = ModeFor(view);
@@ -730,7 +790,7 @@ float4 PS(float4 pos : SV_Position) : SV_Target
 		}
 		if (mode != r.mode || view != r.format)
 		{
-			Log("drawing for %s: format %d, colour space %d", kModeNames[mode], view, g_colourSpace.load());
+			Log("drawing for %s: format %d", kModeNames[mode], view);
 			r.mode = mode;
 			r.format = view;
 		}
@@ -830,16 +890,16 @@ float4 PS(float4 pos : SV_Position) : SV_Target
 
 	HRESULT STDMETHODCALLTYPE hkPresent(IDXGISwapChain* sc, UINT interval, UINT flags)
 	{
-		if (!(flags & DXGI_PRESENT_TEST))
+		if (g_drawing && !(flags & DXGI_PRESENT_TEST))
 			OnPresent(sc, "Present");
-		return NotePresent(oPresent(sc, interval, flags));
+		return NotePresent(reinterpret_cast<Present_t>(RealTable(sc)[8])(sc, interval, flags));
 	}
 
 	HRESULT STDMETHODCALLTYPE hkPresent1(IDXGISwapChain1* sc, UINT interval, UINT flags, const DXGI_PRESENT_PARAMETERS* params)
 	{
-		if (!(flags & DXGI_PRESENT_TEST))
+		if (g_drawing && !(flags & DXGI_PRESENT_TEST))
 			OnPresent(sc, "Present1");
-		return NotePresent(oPresent1(sc, interval, flags, params));
+		return NotePresent(reinterpret_cast<Present1_t>(RealTable(sc)[22])(sc, interval, flags, params));
 	}
 }
 
@@ -1180,20 +1240,10 @@ bool InstallD3D12Hooks()
 	factory->Release();
 	Log("watching for the swapchain");
 
-	while (!g_presentTable.load())
+	while (!g_tables[0].real.load())
 		Sleep(50);
-	Sleep(kHookDelayMs);
-
-	// The swapchains the game really presents on gave their methods' table, so no throwaway device is needed, and none
-	// of them has to be kept to patch it.
-	PatchTable(g_presentTable.load(), 8, hkPresent, oPresent);
-	if (g_present1Table.load())
-		PatchTable(g_present1Table.load(), 22, hkPresent1, oPresent1);
-
-	HMODULE owner = nullptr;
-	wchar_t ownerName[MAX_PATH] = L"?";
-	if (GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, reinterpret_cast<LPCWSTR>(oPresent), &owner))
-		GetModuleFileNameW(owner, ownerName, MAX_PATH);
-	Log("Present hooked after %lu ms: now wrapping %p in %ls", kHookDelayMs, oPresent, ownerName);
+	Sleep(kDrawDelayMs);
+	g_drawing = true;
+	Log("drawing from now on, %lu ms after the first swapchain", kDrawDelayMs);
 	return true;
 }
