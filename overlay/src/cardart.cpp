@@ -204,6 +204,7 @@ namespace
 		std::map<int, std::pair<int, size_t>> shapeAt;   // a shape's tag and where it starts, for drawing it whole
 		std::map<int, SubImage> subs;
 		std::map<int, std::string> atlasNames;
+		std::map<int, std::pair<uint16_t, uint16_t>> atlasSizes;   // what the pieces' places are measured in: a mod's picture can be larger
 		std::map<int, std::vector<Fill>> shapes;
 		std::map<int, Sprite> sprites;
 		std::map<std::string, int> classes;
@@ -419,6 +420,7 @@ namespace
 			{
 				size_t q = p + 10;
 				q += 1 + d[q];
+				g.atlasSizes[U16(d + p)] = { U16(d + p + 6), U16(d + p + 8) };
 				g.atlasNames[U16(d + p)] = std::string(reinterpret_cast<const char*>(d + q + 1), d[q]);
 				break;
 			}
@@ -614,6 +616,7 @@ namespace
 			for (auto& [label, pieces] : frames)
 				for (auto& piece : pieces)
 				{
+					const auto meant = g.atlasSizes.find(piece.atlas);
 					auto slot = atlasSlots.find(piece.atlas);
 					if (slot == atlasSlots.end())
 					{
@@ -645,7 +648,9 @@ namespace
 					}
 					const GameTexture& texture = g_atlases[slot->second];
 					piece.atlas = slot->second;
-					const float w = std::max(1.f, static_cast<float>(texture.width)), h = std::max(1.f, static_cast<float>(texture.height));
+					const bool told = meant != g.atlasSizes.end() && meant->second.first && meant->second.second;
+					const float w = std::max(1.f, static_cast<float>(told ? meant->second.first : texture.width));
+					const float h = std::max(1.f, static_cast<float>(told ? meant->second.second : texture.height));
 					piece.u0 /= w;
 					piece.u1 /= w;
 					piece.v0 /= h;
@@ -843,7 +848,7 @@ void BuildCardArt(const std::wstring& game)
 			continue;
 		if (Load(resource))
 		{
-			Log("card art: %zu pictures from %ls", g_atlases.size(), bundle.filename().c_str());
+			Log("card art: %zu pictures from %ls", g_atlases.size(), bundle.lexically_relative(game).c_str());
 			g_ready = true;
 			return;
 		}
@@ -1168,7 +1173,7 @@ namespace
 	}
 
 	// Pictures a pin's fills can use, out of their compression on first use
-	struct PinAtlas { uint32_t w = 0, h = 0; std::vector<uint8_t> rgba; };
+	struct PinAtlas { uint32_t w = 0, h = 0; float scaleX = 1.f, scaleY = 1.f; std::vector<uint8_t> rgba; };   // scale: against the size the menu means it to be
 
 	struct PinMenu
 	{
@@ -1210,6 +1215,12 @@ namespace
 				{
 					atlas.w = w;
 					atlas.h = rows;
+					const auto meant = menu.g.atlasSizes.find(where.atlas);
+					if (meant != menu.g.atlasSizes.end() && meant->second.first && meant->second.second)
+					{
+						atlas.scaleX = static_cast<float>(w) / meant->second.first;
+						atlas.scaleY = static_cast<float>(rows) / meant->second.second;
+					}
 				}
 				break;
 			}
@@ -1231,11 +1242,12 @@ namespace
 			if (!atlas)
 				return { 0.f, 0.f, 0.f, 0.f };
 			const float w = static_cast<float>(where.x1 - where.x0), h = static_cast<float>(where.y1 - where.y0);
-			const float u = std::clamp(gx, 0.f, w - 1.f), v = std::clamp(gy, 0.f, h - 1.f);
+			const float u = std::max(0.f, (where.x0 + std::clamp(gx, 0.f, w - 1.f) + 0.5f) * atlas->scaleX - 0.5f);
+			const float v = std::max(0.f, (where.y0 + std::clamp(gy, 0.f, h - 1.f) + 0.5f) * atlas->scaleY - 0.5f);
 			const auto texel = [&](int px, int py)
 			{
-				px = std::clamp(px + where.x0, 0, static_cast<int>(atlas->w) - 1);
-				py = std::clamp(py + where.y0, 0, static_cast<int>(atlas->h) - 1);
+				px = std::clamp(px, 0, static_cast<int>(atlas->w) - 1);
+				py = std::clamp(py, 0, static_cast<int>(atlas->h) - 1);
 				return atlas->rgba.data() + (static_cast<size_t>(py) * atlas->w + px) * 4;
 			};
 			const int x0 = static_cast<int>(u), y0 = static_cast<int>(v);
@@ -1644,7 +1656,7 @@ void BuildMapPins(const std::wstring& game)
 				++drawn;
 			}
 		}
-		Log("map pins: %d of %zu drawn, from %ls", drawn, frames.size(), bundle.filename().c_str());
+		Log("map pins: %d of %zu drawn, from %ls", drawn, frames.size(), bundle.lexically_relative(game).c_str());
 #ifdef POTP_OVERLAY_TEST
 		// For a look at them all: POTP_PIN_DUMP names a folder for each as a 32-bit picture. POTP_ICON_DUMP lists
 		// other game icons (by their menu paths, separated by ;) to save there too.
