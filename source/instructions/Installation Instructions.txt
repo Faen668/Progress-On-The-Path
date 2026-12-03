@@ -25,11 +25,14 @@ the mod's window doesn't open and events are not tracked.
    Install only one ASI loader. If you have the 'dinput8.dll' that earlier
    versions of Progress on the Path included, delete it from 'bin\x64_dx12'.
 
-2. Copy the 'mods' and 'bin' folders into your Witcher 3 directory.
+2. Copy the 'bin', 'dlc' and 'mods' folders into your Witcher 3 directory.
    (The folder that contains 'bin', 'content' and 'mods'.)
 
-   This includes 'bin\x64_dx12\PotpOverlay.asi', which draws the mod's window.
-   The window needs the DirectX 12 version of the game.
+   - 'bin\x64_dx12\PotpOverlay.asi' draws the mod's window. It needs the
+     DirectX 12 version of the game.
+   - 'dlc\dlcProgressOnThePathNG' holds the two reward swords, Pathfinder and
+     Navigator.
+   - 'mods\modProgressOnThePathNG' is the mod itself.
 
 3. Install Native Quest Hook from the link above, into the same Witcher 3
    directory. It adds
@@ -52,40 +55,57 @@ load order doesn't matter, and it works alongside Brothers In Arms and other mod
 that change the random event quests.
 
 //--------------------------------------------------------
-//------------- Updating From Version 6.x ----------------
+//---------- Updating From Version 7.x or 6.x ------------
 //--------------------------------------------------------
 
-1. Delete your old 'mods\modProgressOnThePath' folder. Version 7.0 installs to
-   'mods\modProgressOnThePathNG'.
+Don't copy this version over the top of an old one: version 7's quest files would
+be left behind.
 
-2. If you used Script Merger for Progress on the Path, remove its old merge and
-   re-run Script Merger for your other mods. Version 7.0 needs no merging.
+1. Delete the old mod folder: 'mods\modProgressOnThePathNG' (7.x) or
+   'mods\modProgressOnThePath' (6.x).
 
-3. Delete 'bin\config\r4game\user_config_matrix\pc\modProgressOnThePath.xml'.
-   Version 7.0 has no settings menu file: its settings are in the window, and the
-   ones you had are carried over the first time it starts.
+2. If you have the old Notification Overlay add-on, delete
+   'mods\mod000ProgressOnThePathNG_Popup'. It is built in now.
 
-4. Copy the 'mods' and 'bin' folders over as normal, install Native Quest Hook,
-   then load your save.
+3. Delete 'modProgressOnThePath.xml' and 'modProgressOnThePathNG.xml' from
+   'bin\config\r4game\user_config_matrix\pc', if they're there. The settings are
+   in the window now, and the ones you had are carried over the first time it
+   starts.
+
+4. If an earlier version gave you 'bin\x64_dx12\dinput8.dll', delete it. Ultimate
+   ASI Loader's 'winmm.dll' replaces it.
+
+5. From 6.x only: if you used Script Merger for Progress on the Path, remove its
+   old merge and re-run Script Merger for your other mods.
+
+6. Follow the installation steps above, then load your save.
+
+Shared Utils is no longer needed by this mod.
 
 Your progress carries over: quests, map locations and Gwent cards are read
-straight from your save, and collected items and finished events from 6.x are
-picked up automatically.
+straight from your save, and collected items and finished events from earlier
+versions are picked up automatically.
 
-Entries you marked as ignored, completed or missed by hand in 6.x are stored
-differently in 7.0. Mark them again with Change Status in the window.
+Entries you marked as ignored, completed or missed by hand in 6.x need marking
+again, with Change Status in the window.
 
 //--------------------------------------------------------
 //---------------------- The Window ----------------------
 //--------------------------------------------------------
 
-Open the window from the prompt on the radial menu, or with the F3 key. You can
-change the key in the window's Settings tab. Its tabs are:
+Open the window from the prompt on the radial menu (P on a keyboard, Y or Triangle
+on a controller), or with the F3 key. You can change the F3 key in the window's
+Settings tab. Its tabs are:
 
-- Quests, World Map, Items, Gwent Cards and Missable Quests
+- Quests, World Map, Items and Gwent
 - Bestiary
+- Library
 - Achievements
+- Kills
 - Settings
+
+A short guided tour is offered the first time. You can start it again from the
+Settings tab.
 
 The prompts along the bottom of the window show the controls for whatever you're
 doing, on a controller or a keyboard. On a list:
@@ -96,21 +116,23 @@ doing, on a controller or a keyboard. On a list:
 - Expand / Collapse : Opens or closes the section you're in.
 - Change Visibility : Chooses whether the lists show missable, completed and
                       ignored entries.
+- Missable Only     : Narrows the list to what you can lock yourself out of.
 
 The Settings tab holds the window's own settings and the mod's: full updates,
-collectability tags, event map pins, the New Game+ reset, and which notifications
-show and how they look.
+collectability tags, event map pins, what counts towards your progress, what is
+hidden as a spoiler, the New Game+ reset, and which notifications show and how they
+look.
 
 The Full Update key (Numpad 5, change it in the Settings tab) runs a full update.
 A full update also runs whenever you meditate (this can be turned off in the
 Settings tab).
 
 //--------------------------------------------------------
-//------------------- Missable Quests --------------------
+//---------------------- Missables -----------------------
 //--------------------------------------------------------
 
-The Missable Quests tab lists every quest you can lock yourself out of, grouped by
-what closes it off, in story order:
+Missable Only, on the Quests tab, lists every quest and random event you can lock
+yourself out of, grouped by what closes it off, in story order:
 
 - Points of No Return : lost once the story passes a certain point.
 - Choices and Endings : only available, or failed, because of a choice.
@@ -123,11 +145,15 @@ When you are playing a quest that contains a point of no return, a warning lists
 the missable quests you still need to finish. In the quest journal, missable
 quests are tagged:
 
-[M]   still possible
-[M!]  its point of no return is in the quest you are playing now
-[!]   this quest is a point of no return, with missable quests still open
+[M]  gold : still possible
+[M]  red  : its point of no return is in the quest you are playing now
+[M]  grey : missed
+[!]  red  : this quest is a point of no return, with missable quests still open
 
 Highlight a quest in the journal to read what closes it off.
+
+World Map, Items and Gwent have Missable Only too, with how to get each thing and
+how it's lost.
 
 //--------------------------------------------------------
 //------------- Console Commands (Optional) --------------
@@ -160,12 +186,15 @@ Random events are never marked as finished
 - 'bin\x64_dx12\NativeQuestHook.log' says whether it started, and why not if it
   didn't.
 
+The reward swords are missing
+- Check that 'dlcProgressOnThePathNG' is in the game's 'dlc' folder.
+
 Event map pins are missing
-- Check 'Show Map Pins' in General Settings. Pins only appear for events you
-  have unlocked and not yet finished.
+- Check 'Show Map Pins' on the Settings tab's General page. Pins only appear
+  for events you have unlocked and not yet finished.
 - Some events only happen at night, so their pins only show at night.
 - Pins show on the minimap only for the area you are in. Check 'Show on the
-  Minimap' in General Settings.
+  Minimap' on the General page too.
 
 A quest is marked missed but you can still do it
 - Start it: it goes back to In Progress automatically. If it was marked by

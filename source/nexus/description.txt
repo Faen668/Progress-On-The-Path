@@ -1,0 +1,398 @@
+[center][size=6][b]Progress on the Path[/b][/size]
+[size=4][b]The Remastered Edition[/b][/size]
+[i]Know exactly what's left. Never miss what matters.[/i][/center]
+
+[line]
+
+[center]Everything there is to do, find, collect, fight, read and earn in The Witcher 3, tracked for you as you play, in a window of its own made for [b]The Witcher 3 Remastered[/b].
+
+[b]Quests  |  World Map  |  Items  |  Gwent  |  Bestiary  |  Library  |  Achievements  |  Kills[/b][/center]
+
+[line]
+
+[size=5][b]A new edition for a new Witcher 3[/b][/size]
+The Witcher 3 was remastered, so Progress on the Path was too. Version 8 isn't a patch on the old mod. It's a new one with the same promise: [b]you'll always know what's left to do, and you'll be told before you lose the chance to do it.[/b]
+
+If you've used an earlier version, forget the text previews, the Glossary pages and the long settings menu. They're all gone. In their place:
+
+[list]
+[*][b]A window of its own.[/b] One prompt on the radial menu opens everything, with full controller, keyboard and mouse support.[/*]
+[*][b]The game's own models, live.[/b] Turn a relic sword in your hands, stand face to face with a fiend, or dress Geralt in gear you don't own yet.[/*]
+[*][b]A library you can read.[/b] Open the books Geralt has read and turn their pages.[/*]
+[*][b]Missable everything.[/b] Not just quests now, but gear, Gwent cards and map locations too, each with how to get it and how it's lost.[/*]
+[*][b]Random events followed live[/b], without replacing a single quest file.[/*]
+[*][b]Achievements[/b], including new ones, with rewards that mod authors can add to as well.[/*]
+[*][b]A record of every kill[/b], from drowners to higher vampires.[/*]
+[*][b]No vanilla scripts, no quest files, no merging, no load order.[/b][/*]
+[/list]
+
+[line]
+
+[size=5][b]Requirements[/b][/size]
+[list]
+[*][b]The Witcher 3: Wild Hunt, Remastered[/b], running in [b]DirectX 12[/b]. The window doesn't work in DirectX 11.[/*]
+[*][b][url=https://www.nexusmods.com/witcher3/mods/15527]Native Quest Hook[/url][/b]: tells Progress on the Path when the game's random events start and finish. Without it, random events aren't tracked.[/*]
+[*][b][url=https://www.nexusmods.com/witcher3/mods/13671]Ultimate ASI Loader[/url][/b] (the [i]winmm.dll[/i] version): loads Native Quest Hook and Progress on the Path's window. Without it, the window doesn't open and random events aren't tracked.[/*]
+[/list]
+
+[b]Optional:[/b] Hearts of Stone and Blood and Wine. Their content only appears if you have them.
+
+[b]No longer needed:[/b] Shared Utils and Script Merger. If you only had Shared Utils for this mod, you can remove it. Check that none of your other mods use it first.
+
+[line]
+
+[size=5][b]What it tracks[/b][/size]
+All of it automatically as you play. There's nothing to set up, and you can install it part way through a playthrough.
+
+[code]
+Quests            380+   main, side, contracts, treasure and scavenger hunts
+Random events       42   with optional pins on the map and minimap
+World map         500+   plus smugglers' caches, spoils of war and hidden
+                         treasures, read from your own map
+Items             All    relic gear, witcher gear, armour sets, horse gear,
+                         crossbows and trophies
+Gwent cards       All    every card in the game
+Bestiary          126    creatures
+Library           860    books, tomes, journals, letters, notices and notes
+Achievements       78    plus Progress on the Path's own, and other mods'
+Missables         ~100   quests, events, gear, Gwent cards and locations[/code]
+
+These are the numbers with both expansions. Supported mods add more.
+
+Every list can be filtered by region and shows its own totals, with your progress across the whole game at the top. Anything can be marked [b]Completed[/b], [b]Ignored[/b] or [b]Missed[/b] by hand, then handed back to automatic tracking whenever you like.
+
+[line]
+
+[size=5][b]The window[/b][/size]
+Open it from the new prompt on the [b]radial menu[/b] ([b]P[/b] on a keyboard, [b]Y[/b] or [b]Triangle[/b] on a controller), or with [b]F3[/b].
+
+[list]
+[*]Plays properly on a controller, or with a mouse and keyboard, and shows Xbox or PlayStation buttons to match what you're holding.[/*]
+[*]A short [b]guided tour[/b] is offered the first time, and can be started again from Settings.[/*]
+[*]Set its size, position, opacity and background dimming, choose whether it pauses the game, and change its keys.[/*]
+[/list]
+
+[size=4][b]Quests[/b][/size]
+[list]
+[*]Every main quest, side quest, contract, treasure hunt and scavenger hunt, with your story so far from the game's own journal.[/*]
+[*]Every random event, with a short account of what happened and how it ended.[/*]
+[*][b]Missable Only[/b] narrows the list to everything you can lock yourself out of.[/*]
+[/list]
+
+[size=4][b]World Map[/b][/size]
+[list]
+[*]Signposts, Places of Power, bandit camps, guarded treasures, monster nests, monster dens, abandoned sites, persons in distress, hanse bases, infested vineyards and knights errant.[/*]
+[*][b]Smugglers' caches, spoils of war and hidden treasures[/b], each described by its distance and direction from the nearest signpost.[/*]
+[/list]
+
+[size=4][b]Items[/b][/size]
+[list]
+[*]Relic swords, armour sets, crossbows, trophies, horse gear and every tier of witcher school gear.[/*]
+[*][b]See each item as its own 3D model[/b], to turn around and enlarge, with swords shown beside their scabbards.[/*]
+[*]Stats, set bonuses, and which upgrade tiers you already have.[/*]
+[/list]
+
+[size=4][b]The Wardrobe[/b][/size]
+Try anything on before you go and find it.
+[list]
+[*]Dress Geralt in any armour, trousers, boots, gloves, swords, crossbow, mask or hood, with moving cloth and hair.[/*]
+[*]Try dyes and stances, pin the pieces you like, search for gear by name, and save whole outfits.[/*]
+[*]It's only a preview. It never changes what Geralt is wearing or carrying.[/*]
+[/list]
+
+[size=4][b]Gwent[/b][/size]
+[list]
+[*]Every card as it looks in the game, its details, and where to get it.[/*]
+[*]Missable cards are marked, including the ones from the Passiflora tournament in High Stakes.[/*]
+[/list]
+
+[size=4][b]Bestiary[/b][/size]
+[list]
+[*][b]Live Bestiary:[/b] the game's own creatures, standing and breathing in front of you. Those that pass for people show both of their forms.[/*]
+[*]The journal's entry for each, and what works against it.[/*]
+[*]Prefer the original paintings? Switch to them in Settings.[/*]
+[/list]
+
+[size=4][b]Library[/b][/size]
+[list]
+[*]Lore books, monster tomes, journals, letters, notices and notes: what Geralt has read, and what he hasn't.[/*]
+[*][b]Read them again as real objects.[/b] Leather-bound books with pages to turn, and folded letters with wax seals.[/*]
+[*][b]Read as Text[/b] lays the same words out plainly.[/*]
+[*]Books stay shut until Geralt has read them, and the Library doesn't count towards your progress unless you want it to.[/*]
+[/list]
+
+[size=4][b]Achievements[/b][/size]
+[list]
+[*]All 78 of the game's achievements, with your progress on this save, how rare they are and when you unlocked them.[/*]
+[*]Steam and GOG are read directly. On other stores, the date shown is when Progress on the Path first saw the achievement unlocked.[/*]
+[*][b]New achievements with rewards[/b], from this mod and any other that adds them. See below.[/*]
+[/list]
+
+[size=4][b]Kills[/b][/size]
+[list]
+[*]Everything you've killed, by name: how many, the last one, and how it died.[/*]
+[*]Unique foes have a page of their own, and Ciri's kills count too.[/*]
+[*]Unique foes you killed before installing are filled in from your save. Everything else is counted from the day you install.[/*]
+[/list]
+
+[line]
+
+[size=5][b]Never miss what matters[/b][/size]
+The Witcher 3 has dozens of things you can lose forever: at a story point of no return, through an earlier choice, or by walking away at the wrong moment. Progress on the Path knows about them, and tells you in time.
+
+[b]What's covered[/b]
+[list]
+[*][b]Around 70 quests and random events[/b], grouped by what closes them off: [b]Points of No Return[/b], [b]Choices and Endings[/b] and [b]Easy to Fail[/b].[/*]
+[*][b]Missable gear[/b], such as the Hen Gaidth armour, Tiegr, Iris, Winter's Blade and the Devil saddle.[/*]
+[*][b]Missable Gwent cards and map locations.[/b][/*]
+[*]Each has a tip on how to get it and how it's lost, checked against the game's own files.[/*]
+[/list]
+
+[b]Point of no return warnings[/b]
+[list]
+[*]When you're about to pass one, the game pauses and lists the missable quests you'd be leaving behind.[/*]
+[*]A panel under the quest list on your HUD keeps the warning in view while you play that quest. It can be plain text in the objective instead, or turned off.[/*]
+[/list]
+
+[b]Automatic missed tracking[/b]
+[list]
+[*]Anything the game fails, or that its point of no return has closed off, is marked [color=#C8566B]Missed[/color] for you, with a notification.[/*]
+[*]If you start a quest it thought you'd missed, it simply goes back to In Progress.[/*]
+[/list]
+
+[b]In your quest journal[/b]
+[list]
+[*][color=#D79D3A][b][M][/b][/color] still possible[/*]
+[*][color=#C8566B][b][M][/b][/color] its point of no return is in the quest you're playing now[/*]
+[*][color=#888888][b][M][/b][/color] missed[/*]
+[*][color=#C8566B][b][!][/b][/color] this quest is a point of no return, and missable quests are still open[/*]
+[/list]
+Highlight one to read what closes it off, where it stands and what to do about it.
+
+[line]
+
+[size=5][b]Random events[/b][/size]
+The chance meetings on the road, 42 of them, followed as they happen by [b]Native Quest Hook[/b]. Earlier versions had to replace the events' quest files. This one changes none of them.
+
+[list]
+[*][b]Done[/b] means Geralt got involved. [b]Missed[/b] means he walked on by.[/*]
+[*][b]Map pins[/b] for events you've unlocked and not finished, on the world map and the minimap. Choose the icon, the size of the circle, and whether they give away what the event is.[/*]
+[*]Karmic Justice (21:00 - 04:00) and Call of the Wild (21:00 - 05:00) only happen at night, so their pins only show at night.[/*]
+[*]A notification when a new event becomes available, and where.[/*]
+[/list]
+
+[line]
+
+[size=5][b]Two new swords to earn[/b][/size]
+Progress on the Path has two achievements of its own, both in White Orchard, and each rewards a brand new relic sword with its own model and scabbard, 150 crowns and 100 experience.
+
+[list]
+[*][b]Pathfinder[/b] (steel): find every place on White Orchard's map.[/*]
+[*][b]Navigator[/b] (silver): follow every White Orchard quest to its end. Miss one, and you miss the sword.[/*]
+[/list]
+
+They stay at Geralt's level, so they're worth carrying to the end of the game. You also learn their crafting diagrams, so a lost sword can be made again. They adapt to [i]The Essential Weapon Rework[/i] if you use it.
+
+[line]
+
+[size=5][b]For mod authors: add your own achievements[/b][/size]
+Any mod can add achievements to the Achievements tab with a single file, [i]mods\yourMod\potp_achievements.xml[/i]. No scripting and no merging. They're kept separately for each save and can reward crowns, experience or items.
+
+The free [url=https://github.com/Faen668/Progress-On-The-Path-Achievement-Creation-Tool]Achievement Creation Tool[/url] makes the file for you.
+
+[line]
+
+[size=5][b]Notifications[/b][/size]
+[list]
+[*][b]As it happens:[/b] told the moment you finish a quest, clear a location, or collect an item or card. Updates that arrive together share one notification.[/*]
+[*][b]Full updates:[/b] a summary of everything new when you meditate, or whenever you press [b]Numpad 5[/b].[/*]
+[*][b]In shops and crafting:[/b] tracked gear, trophies and Gwent cards are tagged [i](Collected)[/i] or [i](Needed)[/i].[/*]
+[*]Choose the size, colour, time and place on screen, pick exactly what you're told about, or use the [b]Enabled[/b], [b]Lite[/b] and [b]Disabled[/b] presets.[/*]
+[/list]
+
+[line]
+
+[size=5][b]Make it yours[/b][/size]
+Every setting is in the window's own [b]Settings[/b] tab, each with an explanation. There are no files to edit.
+
+[list]
+[*][b]Tracked Contents:[/b] turn off any kind of content you don't care about. It's still listed, but isn't counted, announced, pinned or warned about.[/*]
+[*][b]Spoilers:[/b] undiscovered creatures, secret achievements, items you haven't collected and quests you haven't started are shown by default. Hide any of them for a first playthrough.[/*]
+[*][b]New Game+:[/b] one setting clears what the save has recorded, ready to start again.[/*]
+[/list]
+
+[line]
+
+[size=5][b]Installation[/b][/size]
+[list=1]
+[*]Install [url=https://www.nexusmods.com/witcher3/mods/13671]Ultimate ASI Loader[/url]. It adds [i]bin\x64_dx12\winmm.dll[/i].[/*]
+[*]Install [url=https://www.nexusmods.com/witcher3/mods/15527]Native Quest Hook[/url]. It adds [i]bin\x64_dx12\NativeQuestHook.asi[/i] and [i]mods\modNativeQuestHook[/i].[/*]
+[*]Extract Progress on the Path and copy its [b]bin[/b], [b]dlc[/b] and [b]mods[/b] folders into your Witcher 3 folder (the one that already has [i]bin[/i], [i]content[/i] and [i]mods[/i] in it).[/*]
+[*]Start the game in DirectX 12 and load a save. That's it![/*]
+[/list]
+
+When you're done, you should have all of these:
+[code]
+bin\x64_dx12\winmm.dll
+bin\x64_dx12\NativeQuestHook.asi
+bin\x64_dx12\PotpOverlay.asi
+dlc\dlcProgressOnThePathNG
+mods\modNativeQuestHook
+mods\modProgressOnThePathNG[/code]
+
+[b]Use only one ASI loader.[/b] If you already have one for another mod, you don't need a second.
+
+[b]Using a mod manager?[/b] Check that the files above ended up where they should. Not every manager puts files in [i]bin[/i].
+
+[line]
+
+[size=5][b]Updating from 7.x or 6.x[/b][/size]
+[b]Please don't copy this version over the top of an old one.[/b] Old quest files would be left behind.
+
+[list=1]
+[*]Delete [i]mods\modProgressOnThePathNG[/i] (7.x) or [i]mods\modProgressOnThePath[/i] (6.x).[/*]
+[*]Delete the old Notification Overlay add-on, [i]mods\mod000ProgressOnThePathNG_Popup[/i], if you have it. It's built in now.[/*]
+[*]Delete [i]modProgressOnThePath.xml[/i] and [i]modProgressOnThePathNG.xml[/i] from [i]bin\config\r4game\user_config_matrix\pc[/i], if they're there.[/*]
+[*]If an earlier version of this mod gave you [i]bin\x64_dx12\dinput8.dll[/i], delete it. Ultimate ASI Loader's [i]winmm.dll[/i] replaces it.[/*]
+[*]From 6.x only: remove Progress on the Path's old merge in Script Merger.[/*]
+[*]Install as above and load your save.[/*]
+[/list]
+
+[b]Your progress carries over.[/b] Quests, map locations and Gwent cards are read from your save, and collected items and finished events are picked up. Your old settings are brought across the first time too. Entries you marked by hand in 6.x need marking again, with [b]Change Status[/b] in the window.
+
+[line]
+
+[size=5][b]Compatibility[/b][/size]
+[list]
+[*][b]No vanilla scripts are replaced.[/b] Every script change is an annotation, so there's nothing to merge.[/*]
+[*][b]No quest files are replaced[/b], so it works alongside mods that change the random events, such as Brothers In Arms.[/*]
+[*][b]Load order doesn't matter.[/b] You can remove any priority you set for an older version.[/*]
+[/list]
+
+[b]Content from these mods is tracked when they're installed:[/b]
+[list]
+[*][b]Quests:[/b] [url=https://www.nexusmods.com/witcher3/mods/11260]Brothers In Arms - Ultimate Edition[/url], [url=https://www.nexusmods.com/witcher3/mods/12991]Witcher 3 Quests Extended (W3QE)[/url], [url=https://www.nexusmods.com/witcher3/mods/4585]Ciri's Sole Memento[/url], [url=https://www.nexusmods.com/witcher3/mods/3983]DLC Armor Quests[/url], [url=https://www.nexusmods.com/witcher3/mods/4670]A Night To Remember[/url], [url=https://www.nexusmods.com/witcher3/mods/5178]Little Sisters[/url], [url=https://www.nexusmods.com/witcher3/mods/7355]Unsinkable[/url], [url=https://www.nexusmods.com/witcher3/mods/7028]Weather Artifact[/url], [url=https://www.nexusmods.com/witcher3/mods/7858]Cut-Throat Razor[/url] and [url=https://www.nexusmods.com/witcher3/mods/9453]A Witcher Can Hide Another[/url].[/*]
+[*][b]Items:[/b] [url=https://www.nexusmods.com/witcher3/mods/13373]Cos Wiecej[/url], [url=https://www.nexusmods.com/witcher3/mods/14573]Sezon Burz (Remastered)[/url], Shades of Iron and [url=https://www.nexusmods.com/witcher3/mods/5802]W3EE Redux[/url].[/*]
+[*][b]Map locations:[/b] [url=https://www.nexusmods.com/witcher3/mods/7202]Fast Travel Pack[/url] and [url=https://www.nexusmods.com/witcher3/mods/11471]Extra Stashes[/url].[/*]
+[*][b]Any mod[/b] that adds relic gear, trophies, Gwent cards or readable books. These are read from the game itself, so no patch is needed.[/*]
+[/list]
+
+[line]
+
+[size=5][b]FAQ[/b][/size]
+
+[b]Can I install it in the middle of a playthrough?[/b]
+Yes. Your quests, map, Gwent cards, and the gear you're carrying or have in your stash are read from your save. The game keeps no record of some things, so gear you've already sold and most random events you've already finished need marking by hand with [b]Change Status[/b]. Ordinary kills are counted from when you install. If you're coming from an earlier version of this mod, or have been playing with Brothers In Arms, the events they recorded are picked up.
+
+[b]Do I need a new game to get the two swords?[/b]
+No. If your save has already met the conditions, they unlock when you load it. If you missed a White Orchard quest on that save, Navigator will have to wait for your next playthrough.
+
+[b]Do I really need Native Quest Hook?[/b]
+Yes, if you want random events tracked. It's what lets this version leave the game's quest files alone.
+
+[b]Do I still need Shared Utils or Script Merger?[/b]
+Not for this mod.
+
+[b]Does it work in DirectX 11?[/b]
+No. The window needs DirectX 12, and it's where everything is shown.
+
+[b]Does it work on the classic version (1.32) or 4.04?[/b]
+No. This edition is made for The Witcher 3 Remastered only.
+
+[b]Does it work on consoles?[/b]
+No, it's for PC only.
+
+[b]The game was just patched. Will it still work?[/b]
+Usually. It has been tested on the 27 November 2026 patch and the version before it. On one it doesn't recognise, it looks for what it needs, and turns itself off rather than risk a crash if it can't find it. If the window stops opening after a patch, check here for an update, and check Native Quest Hook's page too.
+
+[b]Will it spoil the game for me?[/b]
+It can, as it lists everything by default. Open Settings and hide undiscovered creatures, secret achievements, uncollected items and unstarted quests before you look around.
+
+[b]Does it change my game?[/b]
+It tracks, and it doesn't touch the game's balance, quests or loot. The one exception is the rewards for its two achievements, and those from any achievements your other mods add.
+
+[b]Does the window pause the game?[/b]
+Not by default. Turn on [b]Pause the Game[/b] in Settings if you'd like it to.
+
+[b]Why isn't the prompt on my radial menu?[/b]
+It's hidden while you're playing as Ciri. Otherwise, see Troubleshooting below.
+
+[b]Why is nothing tracked at the very start?[/b]
+Tracking starts once the dream at the beginning of the prologue is over.
+
+[b]A quest is marked Missed, but I can still do it.[/b]
+Start it, and it goes back to In Progress by itself. If you marked it by hand, choose [b]Change Status[/b], then [b]Automatic[/b].
+
+[b]I finished an event, but it says Missed.[/b]
+Missed means Geralt walked by without getting involved. If that's not what happened, set it with [b]Change Status[/b] and please report it with the name of the event.
+
+[b]Can I turn off the parts I don't want?[/b]
+Yes, in Settings, under [b]Tracked Contents[/b] and the notification pages.
+
+[b]How do I uninstall it?[/b]
+Make a save you can go back to first. Then delete [i]bin\x64_dx12\PotpOverlay.asi[/i], [i]dlc\dlcProgressOnThePathNG[/i] and [i]mods\modProgressOnThePathNG[/i]. No quest files were changed, so your quests aren't affected. Your save keeps some small records, such as your events and kills, which do nothing without the mod. The two reward swords belong to the mod, so put them away and equip something else before you remove it. Keep Native Quest Hook and Ultimate ASI Loader if other mods use them.
+
+[b]Is it available in my language?[/b]
+The mod's own text is in English. Names that come from the game, such as quests, items and creatures, appear in your game's language. Translations are very welcome.
+
+[line]
+
+[size=5][b]Troubleshooting[/b][/size]
+
+[b]The window doesn't open[/b]
+[list]
+[*]Check that you're running the game in DirectX 12.[/*]
+[*]Check that [i]winmm.dll[/i] and [i]PotpOverlay.asi[/i] are both in [i]bin\x64_dx12[/i].[/*]
+[*]Read [i]bin\x64_dx12\potp_overlay.log[/i]. It says what happened when it started. If there's no log, the ASI loader isn't working.[/*]
+[/list]
+
+[b]Random events are never marked as finished[/b]
+[list]
+[*]Check that [i]NativeQuestHook.asi[/i] is in [i]bin\x64_dx12[/i] and [i]modNativeQuestHook[/i] is in [i]mods[/i].[/*]
+[*]Read [i]bin\x64_dx12\NativeQuestHook.log[/i]. It says whether it started, and why not if it didn't.[/*]
+[/list]
+
+[b]Event pins are missing[/b]
+[list]
+[*]Pins only appear for events you've unlocked and not finished, and two events only show theirs at night.[/*]
+[*]Check [b]Show Map Pins[/b] and [b]Show on the Minimap[/b] in Settings.[/*]
+[/list]
+
+[b]Something looks out of date[/b]
+[list]
+[*]Press [b]Numpad 5[/b] to run a full update.[/*]
+[/list]
+
+[b]Reporting a problem?[/b] Please include both logs above, your version of the game, and what you were doing at the time.
+
+[line]
+
+[size=5][b]Console commands[/b][/size]
+You shouldn't need these, but they're there if you use the debug console.
+[code]
+pt_update()     run a full update now
+pt_reload()     rebuild the tracker from scratch
+pt_reset()      clear everything you've marked by hand
+pt_version()    show the installed version[/code]
+
+[line]
+
+[size=5][b]Translations[/b][/size]
+Thank you to everyone who has translated Progress on the Path! Nearly all of the text in this edition is new, so translations of earlier versions won't work with it. If you'd like to translate it, please get in touch.
+
+[line]
+
+[size=5][b]Credits[/b][/size]
+[list]
+[*][b]MerseyRockoff[/b] for the random events' stories, from [url=https://www.nexusmods.com/witcher3/mods/11260]Brothers In Arms[/url], used with permission[/*]
+[*][b]Aelto[/b] for [url=https://www.nexusmods.com/witcher3/mods/12997]Shared Utils[/url], where the map pins began[/*]
+[*][b]ThirteenAG[/b] for Ultimate ASI Loader, and [b]voidom1[/b] for bringing it to Nexus[/*]
+[*][b]relapse12[/b], whose mod [url=https://www.nexusmods.com/witcher3/mods/12476]Missable Quest Tracking[/url] inspired the missable quests feature[/*]
+[*][b]PaulR0013[/b] for teaching me the correct way to edit phase files[/*]
+[*][b]rmemr[/b] for the w3strings encoder and decoder[/*]
+[*]The makers of Dear ImGui, NVIDIA PhysX and the fonts used in the window. Their licences are in [i]THIRD-PARTY-NOTICES.txt[/i][/*]
+[*]Everyone who reported bugs, sent saves and translated the mod[/*]
+[*]CD PROJEKT RED for the game and the REDkit modding tools[/*]
+[/list]
+
+[size=1]Made with the Witcher III Modding Tool, developed and released by CD PROJEKT RED for use with The Witcher III: Wild Hunt. © 2014 and © CD PROJEKT RED. All rights reserved. Check out the Witcher III Modding Tool here: [url=http://redkit.cdprojektred.com/]http://redkit.cdprojektred.com/[/url][/size]
