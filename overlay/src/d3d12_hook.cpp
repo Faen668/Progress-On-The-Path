@@ -99,7 +99,8 @@ float4 PS(float4 pos : SV_Position) : SV_Target
 	{
 		bool ready = false;
 		bool failed = false;
-		IDXGISwapChain3* swapchain = nullptr;
+		unsigned serial = 0;      // which swapchain it's drawing on, by the number RememberSwapchain gave it
+		HWND window = nullptr;
 		ID3D12Device* device = nullptr;
 		ID3D12CommandQueue* queue = nullptr;
 		ID3D12DescriptorHeap* rtvHeap = nullptr;
@@ -154,17 +155,27 @@ float4 PS(float4 pos : SV_Position) : SV_Target
 
 	constexpr DWORD kHookDelayMs = 5000;
 
-	std::mutex g_queueMutex;
-	ID3D12CommandQueue* g_swapQueue = nullptr;   // queue given to CreateSwapChain*
-	std::atomic<IDXGISwapChain*> g_createdSwapchain{ nullptr };
+	// Every swapchain made lately, and the queue it presents on. The swapchains themselves are never kept referenced.
+	// Frame generation (AMD's, Intel's) takes the place of the game's swapchain: it lets go of that one and makes its
+	// own on the same window. While anything else holds the old one, that fails, and the game goes down with it.
+	struct Made
+	{
+		IDXGISwapChain* swapchain = nullptr;   // only to tell them apart: it may be gone, and its address used again
+		ID3D12CommandQueue* queue = nullptr;   // referenced
+		unsigned serial = 0;
+	};
+	std::mutex g_madeMutex;
+	std::vector<Made> g_made;   // oldest first
+	unsigned g_madeCount = 0;
+	constexpr size_t kMadeKept = 8;
+	std::atomic<void**> g_presentTable{ nullptr }, g_present1Table{ nullptr };   // their methods, which belong to dxgi.dll
 	std::atomic<unsigned long long> g_presents{ 0 };
 	thread_local int g_inPresent = 0;
 	float g_fontScale = 1.f;
 
 	template <class T>
-	bool PatchVtable(void* object, int slot, T hook, T& original)
+	bool PatchTable(void** table, int slot, T hook, T& original)
 	{
-		void** table = *static_cast<void***>(object);
 		DWORD old;
 		if (!VirtualProtect(&table[slot], sizeof(void*), PAGE_READWRITE, &old))
 			return false;
@@ -172,6 +183,12 @@ float4 PS(float4 pos : SV_Position) : SV_Target
 		table[slot] = reinterpret_cast<void*>(hook);
 		VirtualProtect(&table[slot], sizeof(void*), old, &old);
 		return true;
+	}
+
+	template <class T>
+	bool PatchVtable(void* object, int slot, T hook, T& original)
+	{
+		return PatchTable(*static_cast<void***>(object), slot, hook, original);
 	}
 
 	// Whether the game's in HDR, and which kind, is only said here: the format alone can't tell HDR10 from 10-bit SDR
@@ -189,8 +206,15 @@ float4 PS(float4 pos : SV_Position) : SV_Target
 		if (!swapchain || !device || FAILED(device->QueryInterface(IID_PPV_ARGS(&queue))))
 			return;
 		{
-			std::lock_guard lock(g_queueMutex);
-			g_swapQueue = queue;   // both kept referenced on purpose
+			std::lock_guard lock(g_madeMutex);
+			std::erase_if(g_made, [&](const Made& m) { return m.swapchain == swapchain && (m.queue->Release(), true); });
+			if (g_made.size() >= kMadeKept)
+			{
+				const auto oldest = g_made.begin() + (g_made.front().serial == r.serial ? 1 : 0);   // never the one it's drawing on
+				oldest->queue->Release();
+				g_made.erase(oldest);
+			}
+			g_made.push_back({ swapchain, queue, ++g_madeCount });
 		}
 		// Hooked at once, as the game sets the colour space straight after making the swapchain. Nothing else
 		// (Steam's overlay, say) is known to hook this one, so there's no reason to wait as Present does.
@@ -203,9 +227,14 @@ float4 PS(float4 pos : SV_Position) : SV_Target
 				PatchVtable(swapchain3, 38, hkSetColorSpace1, oSetColorSpace1);
 			swapchain3->Release();
 		}
-		swapchain->AddRef();
 		Log("swapchain %p created on queue %p", swapchain, queue);
-		g_createdSwapchain = swapchain;
+		IDXGISwapChain1* swapchain1 = nullptr;
+		if (SUCCEEDED(swapchain->QueryInterface(IID_PPV_ARGS(&swapchain1))))
+		{
+			g_present1Table = *reinterpret_cast<void***>(swapchain1);
+			swapchain1->Release();
+		}
+		g_presentTable = *reinterpret_cast<void***>(swapchain);   // last: InstallD3D12Hooks waits for it
 	}
 
 	HRESULT STDMETHODCALLTYPE hkCreateSwapChain(IDXGIFactory* f, IUnknown* dev, DXGI_SWAP_CHAIN_DESC* d, IDXGISwapChain** out)
@@ -446,23 +475,95 @@ float4 PS(float4 pos : SV_Position) : SV_Target
 		}
 	}
 
+	// The queue a swapchain presents on, referenced for the caller, and its number. False if we never saw it made.
+	bool FindMade(IDXGISwapChain* sc, ID3D12CommandQueue*& queue, unsigned& serial)
+	{
+		std::lock_guard lock(g_madeMutex);
+		for (const Made& m : g_made)
+			if (m.swapchain == sc)
+			{
+				queue = m.queue;
+				queue->AddRef();
+				serial = m.serial;
+				return true;
+			}
+		return false;
+	}
+
+	bool IsCurrent(IDXGISwapChain* sc)
+	{
+		std::lock_guard lock(g_madeMutex);
+		return std::any_of(g_made.begin(), g_made.end(), [&](const Made& m) { return m.swapchain == sc && m.serial == r.serial; });
+	}
+
+	bool InitImGuiRenderer()
+	{
+		ImGui_ImplDX12_InitInfo info{};
+		info.Device = r.device;
+		info.CommandQueue = r.queue;
+		info.NumFramesInFlight = static_cast<int>(r.frameCount);   // the same ring as ours, so waiting on our slot covers its buffers
+		info.RTVFormat = kUiFormat;   // ImGui draws on our texture, never the game's
+		info.SrvDescriptorHeap = r.srvHeap;
+		info.SrvDescriptorAllocFn = SrvAlloc;
+		info.SrvDescriptorFreeFn = SrvFree;
+		if (ImGui_ImplDX12_Init(&info))
+			return true;
+		r.failed = true;
+		return Log("ImGui D3D12 init failed"), false;
+	}
+
+	// Frame generation was turned on or off, or the game made its swapchain again: from here on, draw on the new one,
+	// through the queue that one presents on. False to skip the frame.
+	bool MoveToSwapchain(IDXGISwapChain* sc)
+	{
+		ID3D12CommandQueue* queue = nullptr;
+		unsigned serial = 0;
+		if (!FindMade(sc, queue, serial))
+			return false;
+		DXGI_SWAP_CHAIN_DESC desc{};
+		ID3D12Device* device = nullptr;
+		sc->GetDesc(&desc);
+		sc->GetDevice(IID_PPV_ARGS(&device));
+		if (device)
+			device->Release();
+		// Everything here was made on one device, and the mouse and keys come from one window
+		if (device != r.device || desc.OutputWindow != r.window || serial < r.serial || !WaitIdle())
+		{
+			queue->Release();
+			return false;
+		}
+		std::lock_guard lock(ImGuiMutex());
+		ImGui_ImplDX12_Shutdown();
+		r.queue->Release();
+		r.queue = queue;
+		{
+			std::lock_guard madeLock(g_madeMutex);
+			r.serial = serial;
+		}
+		r.frameCount = std::clamp<UINT>(desc.BufferCount, 1, kMaxBuffers);
+		r.submits = 0;   // ImGui's ring starts again too
+		Log("moved to swapchain %p: %ux%u format %d buffers %u, queue %p", sc, desc.BufferDesc.Width, desc.BufferDesc.Height, desc.BufferDesc.Format, desc.BufferCount, queue);
+		return InitImGuiRenderer();
+	}
+
 	bool InitRenderer(IDXGISwapChain* sc)
 	{
-		if (!r.swapchain && FAILED(sc->QueryInterface(IID_PPV_ARGS(&r.swapchain))))
-			return Log("no IDXGISwapChain3"), false;
 		if (!r.device && FAILED(sc->GetDevice(IID_PPV_ARGS(&r.device))))
 			return Log("swapchain isn't on a D3D12 device"), false;
 
+		if (!r.queue && !FindMade(sc, r.queue, r.serial))
 		{
-			std::lock_guard lock(g_queueMutex);
-			r.queue = g_swapQueue;
+			static bool told = false;
+			if (!told)
+				Log("Present on swapchain %p, which we never saw made: not drawing on it", sc);
+			told = true;
+			return false;   // try again next Present, which may be on the game's own
 		}
-		if (!r.queue)
-			return false;   // try again next Present: nothing has executed yet
 		Log("using queue %p", r.queue);
 
 		DXGI_SWAP_CHAIN_DESC desc{};
 		sc->GetDesc(&desc);
+		r.window = desc.OutputWindow;
 		r.format = RtvFormat(desc.BufferDesc.Format);
 		r.frameCount = std::clamp<UINT>(desc.BufferCount, 1, kMaxBuffers);
 		Log("swapchain %p: %ux%u format %d buffers %u window %p flags 0x%x effect %d", sc, desc.BufferDesc.Width, desc.BufferDesc.Height, desc.BufferDesc.Format, desc.BufferCount, desc.OutputWindow, desc.Flags, desc.SwapEffect);
@@ -503,27 +604,30 @@ float4 PS(float4 pos : SV_Position) : SV_Target
 		UiLoadFonts(g_fontScale);
 
 		ImGui_ImplWin32_Init(desc.OutputWindow);
-		ImGui_ImplDX12_InitInfo info{};
-		info.Device = r.device;
-		info.CommandQueue = r.queue;
-		info.NumFramesInFlight = static_cast<int>(r.frameCount);   // the same ring as ours, so waiting on our slot covers its buffers
-		info.RTVFormat = kUiFormat;   // ImGui draws on our texture, never the game's
-		info.SrvDescriptorHeap = r.srvHeap;
-		info.SrvDescriptorAllocFn = SrvAlloc;
-		info.SrvDescriptorFreeFn = SrvFree;
-		if (!ImGui_ImplDX12_Init(&info))
-		{
-			r.failed = true;
-			return Log("ImGui D3D12 init failed"), false;
-		}
+		if (!InitImGuiRenderer())
+			return false;
 
 		AttachWindow(desc.OutputWindow);
 		Log("renderer ready");
 		return true;
 	}
 
+	// The swapchain in the interface drawing needs, let go of with the frame: see Made
+	struct Borrowed
+	{
+		IDXGISwapChain3* it = nullptr;
+		explicit Borrowed(IDXGISwapChain* sc) { sc->QueryInterface(IID_PPV_ARGS(&it)); }
+		~Borrowed() { if (it) it->Release(); }
+		Borrowed(const Borrowed&) = delete;
+		Borrowed& operator=(const Borrowed&) = delete;
+		IDXGISwapChain3* operator->() const { return it; }
+	};
+
 	void DrawOverlay(IDXGISwapChain* sc)
 	{
+		// Frame generation presents from a thread of its own, and the game may from its own as that's switched
+		static std::mutex drawing;
+		std::lock_guard drawingLock(drawing);
 		if (r.failed)
 			return;
 		if (!r.ready)
@@ -533,17 +637,16 @@ float4 PS(float4 pos : SV_Position) : SV_Target
 			r.ready = true;
 		}
 
-		IDXGISwapChain* ours = nullptr;
-		r.swapchain->QueryInterface(IID_PPV_ARGS(&ours));
-		if (ours)
-			ours->Release();
-		if (sc != ours)
+		const Borrowed swapchain(sc);
+		if (!swapchain.it)
+			return;
+		if (!IsCurrent(sc) && !MoveToSwapchain(sc))
 		{
 			static IDXGISwapChain* warned;
 			if (warned != sc)
 			{
 				warned = sc;
-				Log("Present from another swapchain %p (ours %p), not drawing on it", sc, ours);
+				Log("Present from another swapchain %p, not drawing on it", sc);
 			}
 			return;
 		}
@@ -573,7 +676,7 @@ float4 PS(float4 pos : SV_Position) : SV_Target
 			// The game can render smaller than its window and let the swapchain stretch it (a 2560x1440
 			// buffer on a 3840x2160 window, say). The backend reports the window: drawing has to use the buffer.
 			DXGI_SWAP_CHAIN_DESC now{};
-			r.swapchain->GetDesc(&now);
+			swapchain->GetDesc(&now);
 			ImGuiIO& io = ImGui::GetIO();
 			if (now.BufferDesc.Width > 0 && now.BufferDesc.Height > 0)
 			{
@@ -609,11 +712,11 @@ float4 PS(float4 pos : SV_Position) : SV_Target
 			}
 			return;
 		}
-		const UINT index = r.swapchain->GetCurrentBackBufferIndex() % kMaxBuffers;
+		const UINT index = swapchain->GetCurrentBackBufferIndex() % kMaxBuffers;
 
 		// Taken per frame and let go at once, so the game's own ResizeBuffers is never blocked by our reference.
 		ID3D12Resource* buffer = nullptr;
-		if (FAILED(r.swapchain->GetBuffer(index, IID_PPV_ARGS(&buffer))))
+		if (FAILED(swapchain->GetBuffer(index, IID_PPV_ARGS(&buffer))))
 			return;
 
 		// HDR turned on or off changes the format, and the colour space says which HDR it is
@@ -1077,19 +1180,15 @@ bool InstallD3D12Hooks()
 	factory->Release();
 	Log("watching for the swapchain");
 
-	IDXGISwapChain* swapchain;
-	while (!(swapchain = g_createdSwapchain.load()))
+	while (!g_presentTable.load())
 		Sleep(50);
 	Sleep(kHookDelayMs);
 
-	// The object the game really presents on gives the vtable, so no throwaway device is needed.
-	PatchVtable(swapchain, 8, hkPresent, oPresent);
-	IDXGISwapChain1* swapchain1 = nullptr;
-	if (SUCCEEDED(swapchain->QueryInterface(IID_PPV_ARGS(&swapchain1))))
-	{
-		PatchVtable(swapchain1, 22, hkPresent1, oPresent1);
-		swapchain1->Release();
-	}
+	// The swapchains the game really presents on gave their methods' table, so no throwaway device is needed, and none
+	// of them has to be kept to patch it.
+	PatchTable(g_presentTable.load(), 8, hkPresent, oPresent);
+	if (g_present1Table.load())
+		PatchTable(g_present1Table.load(), 22, hkPresent1, oPresent1);
 
 	HMODULE owner = nullptr;
 	wchar_t ownerName[MAX_PATH] = L"?";
