@@ -59,6 +59,35 @@ There's no load order to set. If you do give your mods priorities, Progress on t
 Path needs a higher one than Native Quest Hook (a lower number).
 
 //--------------------------------------------------------
+//---------------- Steam Deck and Linux ------------------
+//--------------------------------------------------------
+
+Install the mod as above, then give the game a launch option. Without it, Proton
+uses its own 'winmm.dll' instead of Ultimate ASI Loader's, so the mod's window
+doesn't open and random events aren't tracked.
+
+1. In Steam, open the game's Properties and find Launch Options.
+
+2. Enter this, all on one line:
+
+   WINEDLLOVERRIDES="winmm=n,b" %command%
+
+   If you use OptiScaler, or another mod that adds a 'dxgi.dll', enter this
+   instead:
+
+   WINEDLLOVERRIDES="dxgi=n,b;winmm=n,b" %command%
+
+   If you already have launch options, keep them, but WINEDLLOVERRIDES can only
+   be there once. Put everything it needs inside the same quotes, separated by
+   semicolons.
+
+3. Start the game from Steam, not from a mod manager.
+
+To check that it worked, look for 'potp_overlay.log' in 'bin/x64_dx12'. The mod
+writes a new one each time the game starts. If it isn't there, or it's from an
+earlier day or time, the launch option isn't being used.
+
+//--------------------------------------------------------
 //---------- Updating From Version 7.x or 6.x ------------
 //--------------------------------------------------------
 

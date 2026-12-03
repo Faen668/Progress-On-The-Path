@@ -223,6 +223,23 @@ mods\modzzz_NativeQuestHook[/code]
 
 [line]
 
+[size=5][b]Steam Deck and Linux[/b][/size]
+
+Install it as above, then give the game a launch option. Without it, Proton uses its own [i]winmm.dll[/i] instead of Ultimate ASI Loader's, so the window doesn't open and random events aren't tracked.
+[list=1]
+[*]In Steam, open the game's [b]Properties[/b] and find [b]Launch Options[/b].[/*]
+[*]Enter this, all on one line:
+[code]WINEDLLOVERRIDES="winmm=n,b" %command%[/code]
+If you use OptiScaler, or another mod that adds a [i]dxgi.dll[/i], enter this instead:
+[code]WINEDLLOVERRIDES="dxgi=n,b;winmm=n,b" %command%[/code][/*]
+[*]Start the game from Steam, not from a mod manager.[/*]
+[/list]
+If you already have launch options, keep them, but [i]WINEDLLOVERRIDES[/i] can only be there once. Put everything it needs inside the same quotes, separated by semicolons.
+
+To check that it worked, look for [i]potp_overlay.log[/i] in [i]bin/x64_dx12[/i]. The mod writes a new one each time the game starts. If it isn't there, or it's from an earlier day or time, the launch option isn't being used.
+
+[line]
+
 [size=5][b]Updating from 7.x or 6.x[/b][/size]
 [b]Please don't copy this version over the top of an old one.[/b] Old quest files would be left behind.
 
@@ -272,6 +289,9 @@ No. This edition is made for The Witcher 3 Remastered only.
 
 [b]Does it work on consoles?[/b]
 No, it's for PC only.
+
+[b]Does it work on the Steam Deck or Linux?[/b]
+Yes, with a launch option. See [b]Steam Deck and Linux[/b] above.
 
 [b]The game was just patched. Will it still work?[/b]
 Usually. It has been tested on the 27 November 2026 patch and the version before it. On one it doesn't recognise, it looks for what it needs, and turns itself off rather than risk a crash if it can't find it. If the window stops opening after a patch, check here for an update, and check Native Quest Hook's page too.
@@ -326,6 +346,7 @@ The mod's own text is in English. Names that come from the game, such as quests,
 [*]Check that the game hasn't turned the mod off. See [b]Turn it back on[/b] above.[/*]
 [*]Check that [i]winmm.dll[/i] and [i]PotpOverlay.asi[/i] are both in [i]bin\x64_dx12[/i].[/*]
 [*]Read [i]bin\x64_dx12\potp_overlay.log[/i]. It says what happened when it started. If there's no log, the ASI loader isn't working.[/*]
+[*]On a Steam Deck or Linux, check the launch option under [b]Steam Deck and Linux[/b] above.[/*]
 [/list]
 [b]Random events are never marked as finished[/b]
 [list]
