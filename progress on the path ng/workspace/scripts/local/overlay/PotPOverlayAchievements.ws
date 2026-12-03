@@ -68,6 +68,7 @@ function PotPOverlay_Achievements() : string
 	var subtitles	: string;
 	var result		: string;
 	var unlocked	: bool;
+	var reversed	: bool;
 	var achievement	: EAchievement;
 	var title		: name;
 	var value		: int;
@@ -76,6 +77,9 @@ function PotPOverlay_Achievements() : string
 
 	theGame.GetGameLanguageName(audio, subtitles);
 	result = "L|" + subtitles;
+	// The game's function gives the opposite of what the store says. One that doesn't exist can't be unlocked, so a yes
+	// for it means the answers are reversed. It's a no when there's no store, as everything is then.
+	reversed = theGame.IsAchievementUnlocked('PotP_NoSuchAchievement');
 	for (Idx = (int)EA_FoundYennefer; Idx <= (int)EA_Goliath; Idx += 1)
 	{
 		achievement = Idx;
@@ -84,7 +88,7 @@ function PotPOverlay_Achievements() : string
 		{
 			continue;
 		}
-		unlocked = theGame.IsAchievementUnlocked(title);
+		unlocked = theGame.IsAchievementUnlocked(title) != reversed;
 		value = -1;
 		target = 0;
 		// A count only means something on a loaded save, and only until it's unlocked
