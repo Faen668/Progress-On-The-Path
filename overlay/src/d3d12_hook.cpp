@@ -656,9 +656,9 @@ float4 PS(float4 pos : SV_Position) : SV_Target
 		{
 			std::lock_guard lock(ImGuiMutex());
 
-			// The scale setting, or a new resolution: bake the fonts again so the text stays sharp.
+			// The scale setting, or a new resolution: bake the fonts again so the text stays sharp. Or letters they lacked are ready.
 			const float wanted = UiWantedFontScale();
-			if (std::fabs(wanted - g_fontScale) > 0.01f)
+			if (std::fabs(wanted - g_fontScale) > 0.01f || UiLettersWaiting(g_fontScale))
 			{
 				const UINT64 value = ++r.fenceNext;
 				r.queue->Signal(r.fence, value);

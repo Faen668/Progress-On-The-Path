@@ -11,7 +11,7 @@ find_package(imgui CONFIG REQUIRED)
 
 # An .asi: Ultimate ASI Loader (a Nexus requirement, https://www.nexusmods.com/witcher3/mods/13671, installed as
 # winmm.dll beside the game) loads every one it finds, so this shares the game with other .asi mods. We don't ship it.
-add_library(PotpOverlay SHARED src/main.cpp src/d3d12_hook.cpp src/input_hook.cpp src/ui.cpp src/settings.cpp src/pad.cpp src/model.cpp src/engine.cpp src/scan.cpp src/gameicons.cpp src/cardart.cpp src/achievements.cpp src/customach.cpp src/achicons.cpp src/kills.cpp src/cloth.cpp src/itemmodel.cpp src/modelview.cpp src/text.cpp src/log.cpp src/book.cpp src/potp.rc)
+add_library(PotpOverlay SHARED src/main.cpp src/d3d12_hook.cpp src/input_hook.cpp src/ui.cpp src/settings.cpp src/pad.cpp src/model.cpp src/engine.cpp src/scan.cpp src/gameicons.cpp src/cardart.cpp src/achievements.cpp src/customach.cpp src/achicons.cpp src/kills.cpp src/cloth.cpp src/itemmodel.cpp src/modelview.cpp src/text.cpp src/letters.cpp src/log.cpp src/book.cpp src/potp.rc)
 set_target_properties(PotpOverlay PROPERTIES SUFFIX ".asi")
 # The achievement pack and the fonts are built into the .asi: a new one of either builds it again
 set_source_files_properties(src/potp.rc PROPERTIES OBJECT_DEPENDS

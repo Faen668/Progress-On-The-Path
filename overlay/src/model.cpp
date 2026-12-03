@@ -1,4 +1,5 @@
 #include "model.h"
+#include "letters.h"
 #include "text.h"
 #include <algorithm>
 #include <cstdio>
@@ -70,6 +71,7 @@ std::string CleanGameText(const std::string& in)
 
 bool ParseChunk(Model& model, const std::string& text)
 {
+	LettersMeet(text);   // all at once, as each time there's more the fonts are baked again
 	size_t start = 0;
 	bool gapPending = false;
 	while (start < text.size())

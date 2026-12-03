@@ -43,6 +43,7 @@ void SetMenuOpen(bool open);
 void UiLoadFonts(float scale);   // before the renderer starts
 void DrawUi();                   // between ImGui::NewFrame and ImGui::Render
 float UiWantedFontScale();       // what the fonts should be baked at for the panel's present size
+bool UiLettersWaiting(float scale);   // letters from Windows' fonts are ready to be baked in
 bool UiBackOut();                // true when Esc only left a control, rather than closing the window
 void UiSetMouseScale(float x, float y);   // window pixels to back buffer pixels
 bool UiCaptureKey(unsigned vk);  // true when a settings row was waiting for a key and took this one

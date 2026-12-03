@@ -19,6 +19,7 @@
 
 #include "gameicons.h"
 #include "itemmodel.h"
+#include "letters.h"
 #include "log.h"
 #include "modelview.h"
 #include "overlay.h"
@@ -225,9 +226,18 @@ namespace
 		return cp;
 	}
 
+	// Whether a letter comes from Windows' fonts: one of an alphabet ours don't have
+	bool FromWindows(int face, uint32_t cp) { return cp >= 0x530 && stbtt_FindGlyphIndex(&FaceOf(face).info, static_cast<int>(cp)) == 0; }
+
 	float Advance(int face, float px, uint32_t cp, uint32_t next)
 	{
 		Face& f = FaceOf(face);
+		if (FromWindows(face, cp))
+		{
+			LetterShape shape;
+			if (LetterPicture(cp, px, shape, false))
+				return shape.advance;
+		}
 		const float scale = stbtt_ScaleForPixelHeight(&f.info, px);
 		int advance = 0, bearing = 0;
 		stbtt_GetCodepointHMetrics(&f.info, static_cast<int>(cp), &advance, &bearing);
@@ -259,6 +269,16 @@ namespace
 			return found->second;
 		Glyph g;
 		Face& f = FaceOf(face);
+		LetterShape shape;
+		if (FromWindows(face, cp) && LetterPicture(cp, px, shape))
+		{
+			g.w = shape.w;
+			g.h = shape.h;
+			g.x0 = shape.x0;
+			g.y0 = shape.y0;
+			g.coverage = std::move(shape.coverage);
+			return g_glyphs.emplace(key, std::move(g)).first->second;
+		}
 		const float scale = stbtt_ScaleForPixelHeight(&f.info, px);
 		unsigned char* bits = stbtt_GetCodepointBitmap(&f.info, scale, scale, static_cast<int>(cp), &g.w, &g.h, &g.x0, &g.y0);
 		if (bits)
@@ -298,8 +318,9 @@ namespace
 	constexpr Ink kInk{ 38, 25, 14, 0.94f }, kRed{ 122, 28, 18, 0.95f }, kFaint{ 70, 52, 34, 0.8f };
 
 	// Text onto the page, its baseline at y
-	void Write(GameTexture& page, int face, float px, float x, float baseline, const std::string& text, Ink ink)
+	void Write(GameTexture& page, int face, float px, float x, float baseline, const std::string& line, Ink ink)
 	{
+		const std::string text = LettersDrawn(line);
 		std::lock_guard<std::mutex> hold(g_fontLock);
 		for (size_t i = 0; i < text.size();)
 		{
@@ -347,8 +368,10 @@ namespace
 
 	// A word in a hand, its baseline at y: each letter leant, a little off the line and a little its own size, the ink
 	// thinning since the pen was last dipped. Returns where it ends. letter: how many the page has had, for the ink.
-	float WriteHandWord(GameTexture& page, const Hand& hand, float x, float baseline, const std::string& text, uint32_t salt, int& letter)
+	float WriteHandWord(GameTexture& page, const Hand& hand, float x, float baseline, const std::string& written, uint32_t salt, int& letter)
 	{
+		const std::string text = LettersDrawn(written);
+		const float loose = HasRtl(text) ? 0.f : 1.f;   // Arabic's letters are joined, so none strays from the next
 		std::lock_guard<std::mutex> hold(g_fontLock);
 		const std::string key = "hand";
 		for (size_t i = 0; i < text.size();)
@@ -358,10 +381,10 @@ namespace
 			const uint32_t next = i < text.size() ? NextCodepoint(text, j) : 0;
 			const uint32_t h = hand.seed + salt * 131u + static_cast<uint32_t>(letter) * 7u;
 			// One of three sizes, so the letters kept ready stay few
-			const int step = static_cast<int>(Unit(Hash(key, h)) * 3.f) - 1;
+			const int step = loose > 0.f ? static_cast<int>(Unit(Hash(key, h)) * 3.f) - 1 : 0;
 			const float px = hand.px * (1.f + hand.sizeJitter * step);
 			const Glyph& g = GlyphOf(hand.face, px, cp);
-			const float off = (Unit(Hash(key, h + 1)) - 0.5f) * 2.f * hand.wobble;
+			const float off = (Unit(Hash(key, h + 1)) - 0.5f) * 2.f * hand.wobble * loose;
 			const float sinceDip = static_cast<float>(letter % std::max(1, hand.dip)) / std::max(1, hand.dip);
 			const float strength = hand.ink.strength * (1.f - (1.f - hand.thin) * sinceDip) * (0.9f + 0.1f * Unit(Hash(key, h + 2)));
 			const float weight = hand.face >= kFirstHand ? kHandWeight[std::min(hand.face - kFirstHand, kHands - 1)] : 1.f;
@@ -391,7 +414,7 @@ namespace
 					p[2] = static_cast<uint8_t>(p[2] + (hand.ink.b - p[2]) * a);
 				}
 			}
-			x += Advance(hand.face, px, cp, next) * (0.97f + 0.06f * Unit(Hash(key, h + 3)));
+			x += Advance(hand.face, px, cp, next) * (loose > 0.f ? 0.97f + 0.06f * Unit(Hash(key, h + 3)) : 1.f);
 			++letter;
 		}
 		return x;
@@ -429,9 +452,19 @@ namespace
 	// Layout: the text into lines, the lines into pages
 	// ------------------------------------------------------------------------------------------
 
+	struct Word
+	{
+		std::string text;
+		bool spaced = true;   // with a space before it: Chinese and Japanese break between letters that have none
+	};
+
+	// A word put after a line
+	std::string After(const std::string& line, const Word& word) { return line.empty() ? word.text : line + (word.spaced ? " " : "") + word.text; }
+
 	struct Line
 	{
-		std::vector<std::string> words;
+		std::vector<Word> words;
+		bool rtl = false;             // from the right edge instead
 		float x = 0.f, width = 0.f;   // where it starts, from the text's left edge, and the room it has
 		bool justify = false;
 	};
@@ -456,21 +489,52 @@ namespace
 	std::mutex g_bookLock;
 	std::map<std::string, std::shared_ptr<const Book>> g_books;
 
-	std::vector<std::string> Words(const std::string& text)
+	// Arabic is joined up here, so a word's as wide as it will be drawn
+	std::vector<Word> Words(const std::string& in)
 	{
-		std::vector<std::string> out;
-		std::string word;
-		for (const char c : text)
-			if (c == ' ' || c == '\t' || c == '\n' || c == '\r')
+		const std::string text = LettersJoined(in);
+		std::vector<Word> out;
+		Word word;
+		uint32_t last = 0;
+		for (size_t i = 0; i < text.size();)
+		{
+			const size_t from = i;
+			const uint32_t c = NextLetter(text, i);
+			if (c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == 0x3000)
 			{
-				if (!word.empty())
+				if (!word.text.empty())
 					out.push_back(std::move(word));
-				word.clear();
+				word = Word{};
+				continue;
 			}
-			else
-				word += c;
-		if (!word.empty())
+			if (!word.text.empty() && LettersBreak(last, c))
+			{
+				out.push_back(std::move(word));
+				word = Word{ std::string(), false };
+			}
+			word.text.append(text, from, i - from);
+			last = c;
+		}
+		if (!word.text.empty())
 			out.push_back(std::move(word));
+		return out;
+	}
+
+	// A line's words from the left, each with the space drawn before it
+	std::vector<std::pair<const Word*, bool>> FromLeft(const Line& line)
+	{
+		std::vector<std::pair<const Word*, bool>> out;
+		if (!line.rtl)
+		{
+			for (const Word& w : line.words)
+				out.emplace_back(&w, w.spaced);
+			return out;
+		}
+		std::vector<std::string> said;
+		for (const Word& w : line.words)
+			said.push_back(w.text);
+		for (const int i : LettersWordOrder(said))
+			out.emplace_back(&line.words[i], true);
 		return out;
 	}
 
@@ -502,18 +566,19 @@ namespace
 		bool first = true;
 		for (const std::string& paragraph : paragraphs)
 		{
-			std::vector<std::string> words = Words(paragraph);
+			std::vector<Word> words = Words(paragraph);
 			if (words.empty())
 				continue;
-			if (first && !hand)
+			const bool rtl = HasRtl(paragraph);
+			if (first && !hand && !HasLetters(paragraph))
 			{
 				// The first letter large, in red, three lines deep; the rest of its word goes on as usual
 				size_t i = 0;
-				NextCodepoint(words[0], i);
-				drop = words[0].substr(0, i);
-				words[0] = words[0].substr(i);
+				NextCodepoint(words[0].text, i);
+				drop = words[0].text.substr(0, i);
+				words[0].text = words[0].text.substr(i);
 				dropW = Measure(1, DropPx(), drop) + 12.f;
-				if (words[0].empty())
+				if (words[0].text.empty())
 					words.erase(words.begin());
 			}
 			paragraphStarts.push_back(static_cast<int>(lines.size()));
@@ -521,6 +586,7 @@ namespace
 			const auto lineStart = [&](int index)
 			{
 				Line l;
+				l.rtl = rtl;
 				if (first && index < kDropLines)
 					l.x = dropW;
 				else if (!first && index == 0 && !hand)
@@ -534,12 +600,13 @@ namespace
 			line = lineStart(index);
 			float used = 0.f;
 			// A word wider than a line (a long name, or text that came without its spaces) is split to fit
-			std::vector<std::string> fitted;
-			for (const std::string& word : words)
+			std::vector<Word> fitted;
+			for (const Word& whole : words)
 			{
+				const std::string& word = whole.text;
 				if (Measure(face, px, word) <= textW - kIndent)
 				{
-					fitted.push_back(word);
+					fitted.push_back(whole);
 					continue;
 				}
 				std::string piece;
@@ -550,26 +617,26 @@ namespace
 					const std::string next = piece + word.substr(from, i - from);
 					if (!piece.empty() && Measure(face, px, next) > textW - kIndent - dropW)
 					{
-						fitted.push_back(piece);
+						fitted.push_back({ piece });
 						piece = word.substr(from, i - from);
 					}
 					else
 						piece = next;
 				}
 				if (!piece.empty())
-					fitted.push_back(piece);
+					fitted.push_back({ piece });
 			}
-			for (const std::string& word : fitted)
+			for (const Word& word : fitted)
 			{
-				const float w = Measure(face, px, word);
-				if (!line.words.empty() && used + space + w > line.width)
+				const float w = Measure(face, px, word.text), before = word.spaced ? space : 0.f;
+				if (!line.words.empty() && used + before + w > line.width)
 				{
 					line.justify = !hand;
 					lines.push_back(std::move(line));
 					line = lineStart(++index);
 					used = 0.f;
 				}
-				used += (line.words.empty() ? 0.f : space) + w;
+				used += (line.words.empty() ? 0.f : before) + w;
 				line.words.push_back(word);
 			}
 			if (!line.words.empty())
@@ -680,13 +747,13 @@ namespace
 			// The title page: the book's name in capitals, wrapped and centred, a flourish, and the shelf it's on
 			std::vector<std::string> lines;
 			std::string line;
-			for (const std::string& word : Words(book->title))
+			for (const Word& word : Words(book->title))
 			{
-				const std::string tried = line.empty() ? word : line + " " + word;
+				const std::string tried = After(line, word);
 				if (!line.empty() && Measure(1, 40.f, tried) > textW - 40.f)
 				{
 					lines.push_back(line);
-					line = word;
+					line = word.text;
 				}
 				else
 					line = tried;
@@ -728,10 +795,20 @@ namespace
 			{
 				const float slope = (Unit(Hash("slope", hand.seed + word)) - 0.5f) * 2.f * hand.drift;
 				float x = x0 + line.x + 5.f * Unit(Hash("start", hand.seed + word));
-				for (const std::string& w : line.words)
+				if (line.rtl)
 				{
-					x = WriteHandWord(out, hand, x, line0 + (x - x0) * slope, w, word, letter);
-					x += gap * (0.85f + 0.4f * Unit(Hash("gap", hand.seed + word)));
+					float w = 0.f;
+					for (const Word& it : line.words)
+						w += Measure(hand.face, hand.px, it.text) + gap * 1.05f;
+					x = std::max(x0, x0 + textW - w - 5.f * Unit(Hash("start", hand.seed + word)));
+				}
+				bool any = false;
+				for (const auto& [it, spaced] : FromLeft(line))
+				{
+					if (any && spaced)
+						x += gap * (0.85f + 0.4f * Unit(Hash("gap", hand.seed + word - 1)));
+					x = WriteHandWord(out, hand, x, line0 + (x - x0) * slope, it->text, word, letter);
+					any = true;
 					++word;
 				}
 				line0 += hand.lineH;
@@ -748,19 +825,21 @@ namespace
 		}
 		for (const Line& line : page.lines)
 		{
-			float x = x0 + line.x;
-			float gap = space;
+			// What's left over is shared out between the words, as far as a line can be spaced out before it looks it
+			float extra = 0.f, words = 0.f;
+			for (size_t i = 0; i < line.words.size(); ++i)
+				words += Measure(0, kTextPx, line.words[i].text) + (i > 0 && line.words[i].spaced ? space : 0.f);
 			if (line.justify && line.words.size() > 1)
+				extra = std::min(space * 1.2f, (line.width - words) / (line.words.size() - 1));
+			float x = line.rtl ? x0 + textW - line.x - words - extra * (line.words.empty() ? 0 : line.words.size() - 1) : x0 + line.x;
+			bool any = false;
+			for (const auto& [w, spaced] : FromLeft(line))
 			{
-				float words = 0.f;
-				for (const std::string& w : line.words)
-					words += Measure(0, kTextPx, w);
-				gap = std::min(space * 2.2f, (line.width - words) / (line.words.size() - 1));
-			}
-			for (const std::string& w : line.words)
-			{
-				Write(out, 0, kTextPx, x, baseline, w, kInk);
-				x += Measure(0, kTextPx, w) + gap;
+				if (any)
+					x += (spaced ? space : 0.f) + extra;
+				Write(out, 0, kTextPx, x, baseline, w->text, kInk);
+				x += Measure(0, kTextPx, w->text);
+				any = true;
 			}
 			baseline += kLineH;
 		}
@@ -1745,15 +1824,15 @@ namespace
 	{
 		lines.clear();
 		std::string line;
-		for (const std::string& word : Words(title))
+		for (const Word& word : Words(title))
 		{
-			if (Measure(1, px, word) > width)
+			if (Measure(1, px, word.text) > width)
 				return false;
-			const std::string tried = line.empty() ? word : line + " " + word;
+			const std::string tried = After(line, word);
 			if (!line.empty() && Measure(1, px, tried) > width)
 			{
 				lines.push_back(line);
-				line = word;
+				line = word.text;
 			}
 			else
 				line = tried;
@@ -1782,8 +1861,9 @@ namespace
 		const float lineH = px * 1.18f;
 		float baseline = (kCoverH - lines.size() * lineH) * 0.5f + Ascent(1, px);
 		std::lock_guard<std::mutex> hold(g_fontLock);
-		for (const std::string& l : lines)
+		for (std::string& l : lines)
 		{
+			l = LettersDrawn(l);
 			float x = 0.f;
 			for (size_t i = 0; i < l.size();)
 			{
@@ -2262,13 +2342,13 @@ namespace
 		{
 			std::vector<std::string> lines;
 			std::string line;
-			for (const std::string& word : Words(title))
+			for (const Word& word : Words(title))
 			{
-				const std::string longer = line.empty() ? word : line + " " + word;
+				const std::string longer = After(line, word);
 				if (!line.empty() && Measure(0, px, longer) > kW - 2 * kMargin)
 				{
 					lines.push_back(line);
-					line = word;
+					line = word.text;
 				}
 				else
 					line = longer;

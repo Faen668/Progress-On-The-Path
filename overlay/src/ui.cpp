@@ -17,10 +17,12 @@
 #include <map>
 #include <set>
 #include <string>
+#include <unordered_map>
 #include <vector>
 #include "achicons.h"
 #include "achievements.h"
 #include "customach.h"
+#include "letters.h"
 #include "log.h"
 #include "cardart.h"
 #include "gameicons.h"
@@ -132,13 +134,122 @@ namespace
 		return it != g_fonts.end() ? it->second : ImGui::GetFont();
 	}
 
+	// Text with letters our own fonts lack (Arabic, Chinese, Japanese, Korean) goes by its own way: they're baked from
+	// Windows' fonts (UiLoadFonts) once they've been met, and its lines are worked out here, as ImGui can't break or order
+	// them. All other text is ImGui's alone.
+	std::shared_ptr<const LetterSheet> g_sheet;   // the letters baked now
+
+	// A line as it's drawn, with blanks for letters that aren't baked yet
+	std::string DrawnLine(std::string_view line)
+	{
+		const std::string drawn = LettersDrawn(line);
+		LettersMeet(line);
+		std::string out;
+		out.reserve(drawn.size());
+		for (size_t i = 0; i < drawn.size();)
+		{
+			const size_t from = i;
+			const uint32_t c = NextLetter(drawn, i);
+			if (c >= 0x530 && !(c >= 0x2013 && c <= 0x2026) && (!g_sheet || g_sheet->letters.count(c) == 0))
+				out += ' ';
+			else
+				out.append(drawn, from, i - from);
+		}
+		return out;
+	}
+
+	// How far a line of text goes before it has to break: at least a letter. Arabic has to be joined already (LettersJoined).
+	const char* WrapCut(ImFont* font, float size, const char* s, const char* end, float width)
+	{
+		if (!HasLetters(std::string_view(s, end - s)))
+		{
+			const char* cut = font->CalcWordWrapPositionA(size / font->FontSize, s, end, width);
+			if (cut == s)
+				++cut;
+			while (cut < end && (static_cast<unsigned char>(*cut) & 0xC0) == 0x80)
+				++cut;
+			return cut;
+		}
+		const std::string_view text(s, end - s);
+		float x = 0.f;
+		size_t last = 0;
+		uint32_t before = 0;
+		for (size_t i = 0; i < text.size();)
+		{
+			const size_t from = i;
+			const uint32_t c = NextLetter(text, i);
+			if (c == '\n')
+				return s + from;
+			if (before && c != ' ' && (before == ' ' || LettersBreak(before, c)))
+				last = from;
+			x += font->GetCharAdvance(static_cast<ImWchar>(c)) * size / font->FontSize;
+			if (c != ' ' && x > width && from > 0)
+				return s + (last > 0 ? last : from);
+			before = c;
+		}
+		return end;
+	}
+
+	struct LaidText
+	{
+		std::vector<std::pair<std::string, float>> lines;   // as drawn, and how wide
+		float w = 0.f;
+		bool rtl = false;
+	};
+	std::unordered_map<std::string, LaidText> g_laid;
+
+	const LaidText& LaidOut(Face face, int size, std::string_view text, float wrap)
+	{
+		char head[48];
+		snprintf(head, sizeof(head), "%d:%d:%.1f:", static_cast<int>(face), size, wrap);
+		std::string key = head;
+		key += text;
+		const auto found = g_laid.find(key);
+		if (found != g_laid.end())
+			return found->second;
+		if (g_laid.size() > 6000)
+			g_laid.clear();
+
+		ImFont* font = FontOf(face, size);
+		LaidText laid;
+		laid.rtl = HasRtl(text);
+		const std::string joined = LettersJoined(text);
+		const char* s = joined.c_str();
+		const char* const end = s + joined.size();
+		while (s < end)
+		{
+			const char* cut = WrapCut(font, static_cast<float>(size), s, end, wrap > 0.f ? wrap : FLT_MAX);
+			const char* last = cut;
+			while (wrap > 0.f && last > s && last[-1] == ' ')
+				--last;
+			std::string line = DrawnLine(std::string_view(s, last - s));
+			const float w = font->CalcTextSizeA(static_cast<float>(size), FLT_MAX, 0.f, line.c_str()).x;
+			laid.w = std::max(laid.w, w);
+			laid.lines.emplace_back(std::move(line), w);
+			s = cut;
+			while (wrap > 0.f && s < end && *s == ' ')
+				++s;
+			if (s < end && *s == '\n')
+				++s;
+		}
+		return g_laid.emplace(std::move(key), std::move(laid)).first->second;
+	}
+
 	ImVec2 Measure(Face face, int size, const char* s, const char* end = nullptr)
 	{
+		const std::string_view text = end ? std::string_view(s, end - s) : std::string_view(s);
+		if (HasLetters(text))
+		{
+			const LaidText& laid = LaidOut(face, size, text, 0.f);
+			return ImVec2(laid.w, static_cast<float>(size) * laid.lines.size());
+		}
 		return FontOf(face, size)->CalcTextSizeA(static_cast<float>(size), FLT_MAX, 0.f, s, end);
 	}
 
 	float WrappedHeight(Face face, int size, const char* s, float wrap)
 	{
+		if (HasLetters(s))
+			return static_cast<float>(size) * LaidOut(face, size, s, wrap).lines.size();
 		return FontOf(face, size)->CalcTextSizeA(static_cast<float>(size), FLT_MAX, wrap, s).y;
 	}
 
@@ -146,6 +257,17 @@ namespace
 
 	void Text(Face face, int size, float x, float y, ImU32 col, const char* s, float wrap = 0.f)
 	{
+		if (HasLetters(s))
+		{
+			const LaidText& laid = LaidOut(face, size, s, wrap);
+			const bool toRight = laid.rtl && wrap > 0.f && laid.lines.size() > 1;   // a paragraph; a single line stays by what it's beside
+			for (const auto& [line, w] : laid.lines)
+			{
+				dl->AddText(FontOf(face, size), static_cast<float>(size), ImVec2(toRight ? x + wrap - w : x, y), col, line.c_str());
+				y += static_cast<float>(size);
+			}
+			return;
+		}
 		dl->AddText(FontOf(face, size), static_cast<float>(size), ImVec2(x, y), col, s, nullptr, wrap);
 	}
 
@@ -177,9 +299,10 @@ namespace
 		float pen = 0.f;
 		const int width = atlas->TexWidth, height = atlas->TexHeight;
 		const bool pixels = width > 0 && height > 0 && (atlas->TexPixelsAlpha8 || atlas->TexPixelsRGBA32);
-		for (const char* p = s; *p; ++p)
+		const std::string drawn = HasLetters(s) ? DrawnLine(s) : std::string(s);
+		for (size_t i = 0; i < drawn.size();)
 		{
-			const ImFontGlyph* glyph = font->FindGlyph(static_cast<ImWchar>(static_cast<unsigned char>(*p)));
+			const ImFontGlyph* glyph = font->FindGlyph(static_cast<ImWchar>(NextLetter(drawn, i)));
 			if (!glyph)
 				continue;
 			if (glyph->Visible)
@@ -240,6 +363,21 @@ namespace
 			return;
 		}
 		const float dots = Measure(face, size, "...").x;
+		if (HasLetters(s))
+		{
+			ImFont* font = FontOf(face, size);
+			const std::string joined = LettersJoined(s);
+			float at = 0.f;
+			size_t fits = 0;
+			for (size_t i = 0; i < joined.size(); fits = i)
+			{
+				at += font->GetCharAdvance(static_cast<ImWchar>(NextLetter(joined, i))) * size / font->FontSize;
+				if (at + dots > width)
+					break;
+			}
+			Text(face, size, x, y, col, (joined.substr(0, fits) + "...").c_str());
+			return;
+		}
 		size_t n = s.size();
 		while (n > 0 && Measure(face, size, s.c_str(), s.c_str() + n).x + dots > width)
 			--n;
@@ -3281,6 +3419,13 @@ namespace
 
 	void CardWords(const CardView& v, ImFont* font, float size, float centreX, float y, ImU32 col, const char* s, const char* end)
 	{
+		std::string drawn;
+		if (HasLetters(std::string_view(s, end - s)))
+		{
+			drawn = DrawnLine(std::string_view(s, end - s));
+			s = drawn.c_str();
+			end = s + drawn.size();
+		}
 		const float k = size / font->FontSize;
 		float x = centreX - font->CalcTextSizeA(size, FLT_MAX, 0.f, s, end).x * 0.5f;
 		const ImTextureID atlas = font->ContainerAtlas->TexID;
@@ -3301,8 +3446,9 @@ namespace
 	}
 
 	// Wrapped within the card, smaller until it fits, as long descriptions need
-	void CardParagraph(const CardView& v, Face face, float size, float smallest, float centreX, float top, float height, float width, ImU32 col, const std::string& s)
+	void CardParagraph(const CardView& v, Face face, float size, float smallest, float centreX, float top, float height, float width, ImU32 col, const std::string& text)
 	{
+		const std::string s = LettersJoined(text);
 		ImFont* font = CardFont(face, size * v.scale);
 		const auto lines = [&](float at, std::vector<std::pair<const char*, const char*>>* out)
 		{
@@ -3311,9 +3457,7 @@ namespace
 			const char* end = p + s.size();
 			while (p < end)
 			{
-				const char* cut = font->CalcWordWrapPositionA(at / font->FontSize, p, end, width);
-				if (cut == p)
-					++cut;
+				const char* cut = WrapCut(font, at, p, end, width);
 				if (out)
 					out->emplace_back(p, cut);
 				++count;
@@ -6184,13 +6328,12 @@ namespace
 				y += 10.f;
 				continue;
 			}
-			const char* s = p.text.c_str();
-			const char* const end = s + p.text.size();
+			const std::string joined = LettersJoined(p.text);
+			const char* s = joined.c_str();
+			const char* const end = s + joined.size();
 			while (s < end)
 			{
-				const char* next = font->CalcWordWrapPositionA(28.f / font->FontSize, s, end, textW);
-				if (next == s)
-					++next;
+				const char* next = WrapCut(font, 28.f, s, end, textW);
 				std::string piece(s, next);
 				while (!piece.empty() && piece.back() == ' ')
 					piece.pop_back();
@@ -7445,14 +7588,13 @@ namespace
 	{
 		ImFont* f = FontOf(font, size);
 		const float lineH = WrappedHeight(font, size, "H", 100000.f);
-		const char* s = text.c_str();
-		const char* const end = s + text.size();
+		const std::string joined = LettersJoined(text);
+		const char* s = joined.c_str();
+		const char* const end = s + joined.size();
 		float h = 0.f;
 		while (s < end)
 		{
-			const char* next = f->CalcWordWrapPositionA(static_cast<float>(size) / f->FontSize, s, end, width);
-			if (next == s)
-				++next;
+			const char* next = WrapCut(f, static_cast<float>(size), s, end, width);
 			std::string piece(s, next);
 			while (!piece.empty() && (piece.back() == ' ' || piece.back() == '\n'))
 				piece.pop_back();
@@ -7778,16 +7920,70 @@ namespace
 				w += PadGlyph(at + w, top, capH, buttons[i], now, PadStyleNow()) + (i + 1 < buttons.size() ? 4.f : 0.f);
 			return w;
 		};
-		float cx = 0.f, cy = 0.f;
+		struct Word { std::vector<Piece> pieces; float w = 0.f, before = 0.f; };   // before: the space between it and the last
+		std::vector<std::vector<Word>> lines(1);
+		const bool rtl = HasRtl(text);
+		float cx = 0.f;
+		const auto place = [&](std::vector<Piece>&& pieces, bool spaced)
+		{
+			Word word;
+			for (Piece& piece : pieces)
+			{
+				piece.w = piece.control >= 0 ? controlWidth(piece.control, 0.f, 0.f, false) + 4.f : Measure(face, size, piece.text.c_str()).x;
+				word.w += piece.w;
+			}
+			word.pieces = std::move(pieces);
+			word.before = lines.back().empty() || !spaced ? 0.f : space;
+			if (cx + word.before > 0.f && cx + word.before + word.w > width)
+			{
+				lines.emplace_back();
+				cx = word.before = 0.f;
+			}
+			cx += word.before + word.w;
+			lines.back().push_back(std::move(word));
+		};
+		const std::string joined = LettersJoined(text);
 		size_t at = 0;
-		while (at <= text.size())
+		while (at <= joined.size())
 		{
 			// The next word, to a space or the end; a line break starts a new line
 			size_t end = at;
-			while (end < text.size() && text[end] != ' ' && text[end] != '\n')
+			while (end < joined.size() && joined[end] != ' ' && joined[end] != '\n')
 				++end;
-			const std::string word = text.substr(at, end - at);
+			const std::string word = joined.substr(at, end - at);
 			std::vector<Piece> pieces;
+			bool spaced = true;
+			uint32_t last = 0;
+			// Chinese and Japanese have no spaces: a word there is as little as a letter (LettersBreak). A control is as one.
+			const auto next = [&](uint32_t c)
+			{
+				if (!last || !LettersBreak(last, c))
+					return;
+				place(std::move(pieces), spaced);
+				pieces.clear();
+				spaced = false;
+			};
+			const auto words = [&](const std::string& piece)
+			{
+				if (!HasLetters(piece))
+				{
+					size_t i = 0;
+					next(NextLetter(piece, i));
+					pieces.push_back({ piece, -1 });
+					last = 'a';
+					return;
+				}
+				for (size_t i = 0; i < piece.size();)
+				{
+					const size_t from = i;
+					const uint32_t c = NextLetter(piece, i);
+					next(c);
+					if (pieces.empty() || pieces.back().control >= 0)
+						pieces.push_back({ std::string(), -1 });
+					pieces.back().text.append(piece, from, i - from);
+					last = c;
+				}
+			};
 			for (size_t i = 0; i < word.size();)
 			{
 				const size_t open = word.find('[', i), close = open == std::string::npos ? open : word.find(']', open);
@@ -7798,45 +7994,76 @@ namespace
 							found = c;
 				if (found < 0)
 				{
-					pieces.push_back({ word.substr(i), -1 });
+					words(word.substr(i));
 					break;
 				}
 				if (open > i)
-					pieces.push_back({ word.substr(i, open - i), -1 });
+					words(word.substr(i, open - i));
+				next('a');
 				pieces.push_back({ std::string(), found });
+				last = 'a';
 				i = close + 1;
 			}
-			float wordW = 0.f;
-			for (Piece& piece : pieces)
+			place(std::move(pieces), spaced);
+			if (end < joined.size() && joined[end] == '\n')
 			{
-				piece.w = piece.control >= 0 ? controlWidth(piece.control, 0.f, 0.f, false) + 4.f : Measure(face, size, piece.text.c_str()).x;
-				wordW += piece.w;
-			}
-			if (cx > 0.f && cx + wordW > width)
-			{
+				lines.emplace_back();
 				cx = 0.f;
-				cy += lineH;
-			}
-			for (const Piece& piece : pieces)
-			{
-				if (draw)
-				{
-					if (piece.control >= 0)
-						controlWidth(piece.control, x + cx + 2.f, y + cy + (lineH - capH) * 0.5f, true);
-					else
-						Text(face, size, x + cx, y + cy + (lineH - fontH) * 0.5f, col, piece.text.c_str());
-				}
-				cx += piece.w;
-			}
-			cx += space;
-			if (end < text.size() && text[end] == '\n')
-			{
-				cx = 0.f;
-				cy += lineH;
 			}
 			at = end + 1;
 		}
-		return cy + lineH;
+		if (draw)
+			for (size_t l = 0; l < lines.size(); ++l)
+			{
+				const std::vector<Word>& line = lines[l];
+				const float top = y + static_cast<float>(l) * lineH;
+				const auto piece = [&](const Piece& p, float px)
+				{
+					if (p.control >= 0)
+						controlWidth(p.control, px + 2.f, top + (lineH - capH) * 0.5f, true);
+					else
+						Text(face, size, px, top + (lineH - fontH) * 0.5f, col, p.text.c_str());
+				};
+				float px = x;
+				if (!rtl)
+				{
+					for (const Word& word : line)
+					{
+						px += word.before;
+						for (const Piece& p : word.pieces)
+						{
+							piece(p, px);
+							px += p.w;
+						}
+					}
+					continue;
+				}
+				// Right to left: the words from the right, and the pieces of each too
+				std::vector<std::string> said;
+				float lineW = 0.f;
+				for (const Word& word : line)
+				{
+					std::string all;
+					for (const Piece& p : word.pieces)
+						all += p.text;
+					said.push_back(std::move(all));
+					lineW += word.before + word.w;
+				}
+				if (lines.size() > 1)
+					px = x + width - lineW;
+				for (const int w : LettersWordOrder(said))
+				{
+					const bool turned = HasRtl(said[w]);
+					for (size_t i = 0; i < line[w].pieces.size(); ++i)
+					{
+						const Piece& p = line[w].pieces[turned ? line[w].pieces.size() - 1 - i : i];
+						piece(p, px);
+						px += p.w;
+					}
+					px += space;
+				}
+			}
+		return static_cast<float>(lines.size()) * lineH;
 	}
 
 	// ------------------------------------------------------------------------------------------
@@ -9843,6 +10070,18 @@ float UiWantedFontScale()
 	return std::max(0.25f, g_k);
 }
 
+// The sizes the letters from Windows' fonts are baked at: one for all the text up to 34, one for the headings
+static std::shared_ptr<const LetterSheet> LetterSheetAt(float scale)
+{
+	return LettersSheet(std::clamp(std::round(30.f * scale), 8.f, 52.f), std::clamp(std::round(54.f * scale), 12.f, 80.f));
+}
+
+bool UiLettersWaiting(float scale)
+{
+	const auto sheet = LetterSheetAt(scale);
+	return sheet && sheet != g_sheet;
+}
+
 bool UiBackOut()
 {
 	if (g_warning)
@@ -9902,6 +10141,7 @@ void UiLoadFonts(float scale)
 	io.Fonts->TexDesiredWidth = 4096;
 	g_fonts.clear();
 	g_ink.clear();
+	g_laid.clear();
 	static ImVector<ImWchar> ranges;
 	if (ranges.empty())
 	{
@@ -9972,6 +10212,51 @@ void UiLoadFonts(float scale)
 	load(kSans, bytes(POTP_RES_FONT_SANS, "AlegreyaSans-Regular.ttf"), "Alegreya Sans", { 22, 24, 26 }, 1.1f, false);
 	load(kSerif, garamond, "EB Garamond", { 28, 30, 32, 34, 48, 64, 72 }, 1.3f, false);
 	load(kTitle, bytes(POTP_RES_FONT_TITLE, "Cinzel.ttf"), "Cinzel", { 20, 22, 24, 28, 32, 48, 64 }, 1.15f, true);
+
+	// The letters from Windows' fonts, once each at two sizes, and every font given them at its own
+	g_sheet = LetterSheetAt(scale);
+	if (!g_sheet)
+		return;
+	ImFontAtlas* atlas = io.Fonts;
+	atlas->Flags |= ImFontAtlasFlags_NoPowerOfTwoHeight;
+	std::vector<std::pair<const LetterShape*, int>> placed;   // and its place in the picture: -1 for one with nothing to draw
+	for (const auto& [c, pair] : g_sheet->letters)
+		for (const LetterShape* shape : { &pair.little, &pair.big })
+			placed.emplace_back(shape, shape->w > 0 && shape->h > 0 ? atlas->AddCustomRectRegular(shape->w + 1, shape->h + 1) : -1);
+	if (!atlas->Build() || !atlas->TexPixelsAlpha8)
+		return;
+	for (const auto& [shape, rect] : placed)
+		if (rect >= 0)
+		{
+			const ImFontAtlasCustomRect* r = atlas->GetCustomRectByIndex(rect);
+			if (r->IsPacked())
+				for (int row = 0; row < shape->h; ++row)
+					memcpy(atlas->TexPixelsAlpha8 + static_cast<size_t>(r->Y + row) * atlas->TexWidth + r->X, &shape->coverage[static_cast<size_t>(row) * shape->w], shape->w);
+		}
+	for (const auto& [key, font] : g_fonts)
+	{
+		const bool large = key.second > 34;
+		const float k = font->FontSize / (large ? g_sheet->largePx : g_sheet->smallPx);
+		size_t i = large ? 1 : 0;
+		for (const auto& [c, pair] : g_sheet->letters)
+		{
+			const auto& [shape, rect] = placed[i];
+			i += 2;
+			if (!pair.found)
+				continue;
+			const ImFontAtlasCustomRect* r = rect >= 0 ? atlas->GetCustomRectByIndex(rect) : nullptr;
+			if (!r || !r->IsPacked())
+			{
+				font->AddGlyph(nullptr, static_cast<ImWchar>(c), 0, 0, 0, 0, 0, 0, 0, 0, shape->advance * k);
+				continue;
+			}
+			const ImVec2 uv(atlas->TexUvScale);
+			font->AddGlyph(nullptr, static_cast<ImWchar>(c), shape->x0 * k, font->Ascent + shape->y0 * k, (shape->x0 + shape->w) * k, font->Ascent + (shape->y0 + shape->h) * k,
+				r->X * uv.x, r->Y * uv.y, (r->X + shape->w) * uv.x, (r->Y + shape->h) * uv.y, shape->advance * k);
+		}
+		font->BuildLookupTable();
+	}
+	Log("fonts: %zu letters from Windows' fonts in a picture of %d x %d", g_sheet->letters.size(), atlas->TexWidth, atlas->TexHeight);
 }
 
 // The tour's wardrobe steps have it open. It's shut again after them, if it was the tour that opened it.

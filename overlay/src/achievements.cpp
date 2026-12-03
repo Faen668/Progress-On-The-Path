@@ -17,9 +17,11 @@
 #include <fstream>
 #include <map>
 #include <mutex>
+#include <set>
 #include <unordered_map>
 #include "achievements.h"
 #include "gameicons.h"
+#include "letters.h"
 #include "log.h"
 #include "overlay.h"
 #include "resources.h"
@@ -86,13 +88,50 @@ namespace
 		return EmbeddedFile(POTP_RES_ACHIEVEMENTS);
 	}
 
-	// The store's language names, for the languages the window's fonts can show. The rest read in English.
+	// The stores' Arabic has marks that force its direction, and with them some numbers written backwards and some not.
+	// The marks are left out, and a number is turned round when that's how the English has it.
+	std::string PlainArabic(const std::string& text, const std::string& english)
+	{
+		const auto digit = [](char c) { return c >= '0' && c <= '9'; };
+		std::set<std::string> numbers;
+		for (size_t i = 0; i < english.size(); ++i)
+		{
+			const size_t from = i;
+			while (i < english.size() && digit(english[i]))
+				++i;
+			if (i > from)
+				numbers.insert(english.substr(from, i - from));
+		}
+		std::string out;
+		for (size_t i = 0; i < text.size();)
+		{
+			if (text.compare(i, 3, "\xE2\x80\xAE") == 0)   // U+202E
+			{
+				i += 3;
+				continue;
+			}
+			const size_t from = i;
+			while (i < text.size() && digit(text[i]))
+				++i;
+			if (i == from)
+			{
+				out += text[i++];
+				continue;
+			}
+			const std::string number = text.substr(from, i - from), turned(number.rbegin(), number.rend());
+			out += numbers.count(number) == 0 && numbers.count(turned) != 0 ? turned : number;
+		}
+		return out;
+	}
+
+	// The store's language names, for the languages it has. The rest read in English.
 	std::string LanguageFromGame(std::string code)
 	{
 		std::transform(code.begin(), code.end(), code.begin(), [](unsigned char c) { return static_cast<char>(tolower(c)); });
 		static const std::map<std::string, std::string> kNames = {
 			{ "en", "english" }, { "br", "brazilian" }, { "cz", "czech" }, { "de", "german" }, { "es", "spanish" }, { "esmx", "spanish" },
 			{ "fr", "french" }, { "hu", "hungarian" }, { "it", "italian" }, { "pl", "polish" }, { "ru", "russian" },
+			{ "ar", "arabic" }, { "cn", "schinese" }, { "zh", "tchinese" }, { "jp", "japanese" }, { "kr", "koreana" },
 		};
 		const auto found = kNames.find(code);
 		return found != kNames.end() ? found->second : "english";
@@ -521,6 +560,10 @@ void LoadAchievementPack()
 		entry.group = atoi(fields[2].c_str());
 		entry.hidden = fields[3] == "1";
 		entry.text.assign(fields.begin() + 4, fields.end());
+		for (size_t l = 0; l < languages.size() && l * 2 + 1 < entry.text.size(); ++l)
+			if (languages[l] == "arabic")
+				for (size_t k = 0; k < 2; ++k)
+					entry.text[l * 2 + k] = PlainArabic(entry.text[l * 2 + k], entry.text[k]);   // English comes first
 		pack.push_back(std::move(entry));
 	}
 
@@ -548,7 +591,11 @@ void AchievementsTick(const std::string& fromScript, bool answered)
 	if (answered)
 		ParseScriptAnswer(fromScript, game, code);
 	if (!code.empty())
+	{
 		g_gameLanguage = LanguageFromGame(code);
+		std::transform(code.begin(), code.end(), code.begin(), [](unsigned char c) { return static_cast<char>(tolower(c)); });
+		LettersLanguage(code);
+	}
 
 	static StoreKind store = kStoreUnknown;
 	static bool storeOff = false;
