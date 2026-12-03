@@ -15,10 +15,10 @@ statemachine class CPotP_Main
 	var inventory_listener	: CPotP_InventoryListener;
 
 	var version_text		: string;
-		default version_text = "8.0.0.2";
+		default version_text = "8.0.0.3";
 
 	var version_number		: int;
-		default version_number = 8002;
+		default version_number = 8003;
 
 	var is_started			: bool;
 	var baseline_pending	: bool;
