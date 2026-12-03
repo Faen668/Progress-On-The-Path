@@ -23,7 +23,7 @@ If you've used an earlier version, forget the text previews, the Glossary pages 
 [*][b]Random events followed live[/b], without replacing a single quest file.[/*]
 [*][b]Achievements[/b], including new ones, with rewards that mod authors can add to as well.[/*]
 [*][b]A record of every kill[/b], from drowners to higher vampires.[/*]
-[*][b]No vanilla scripts, no quest files, no merging, no load order.[/b][/*]
+[*][b]No vanilla scripts, no quest files and no merging.[/b][/*]
 [/list]
 
 [line]
@@ -31,7 +31,7 @@ If you've used an earlier version, forget the text previews, the Glossary pages 
 [size=5][b]Requirements[/b][/size]
 [list]
 [*][b]The Witcher 3: Wild Hunt, Remastered[/b], running in [b]DirectX 12[/b]. The window doesn't work in DirectX 11.[/*]
-[*][b][url=https://www.nexusmods.com/witcher3/mods/15527]Native Quest Hook[/url][/b]: tells Progress on the Path when the game's random events start and finish. Without it, random events aren't tracked.[/*]
+[*][b][url=https://www.nexusmods.com/witcher3/mods/15527]Native Quest Hook[/url] 1.1.1 or newer[/b]: tells Progress on the Path when the game's random events start and finish. [b]The mod won't load without it.[/b] Install both of its parts, the one in [i]mods[/i] and the one in [i]bin[/i].[/*]
 [*][b][url=https://www.nexusmods.com/witcher3/mods/13671]Ultimate ASI Loader[/url][/b] (the [i]winmm.dll[/i] version): loads Native Quest Hook and Progress on the Path's window. Without it, the window doesn't open and random events aren't tracked.[/*]
 [/list]
 
@@ -226,7 +226,7 @@ Every setting is in the window's own [b]Settings[/b] tab, each with an explanati
 [size=5][b]Installation[/b][/size]
 [list=1]
 [*]Install [url=https://www.nexusmods.com/witcher3/mods/13671]Ultimate ASI Loader[/url]. It adds [i]bin\x64_dx12\winmm.dll[/i].[/*]
-[*]Install [url=https://www.nexusmods.com/witcher3/mods/15527]Native Quest Hook[/url]. It adds [i]bin\x64_dx12\NativeQuestHook.asi[/i] and [i]mods\modNativeQuestHook[/i].[/*]
+[*]Install [url=https://www.nexusmods.com/witcher3/mods/15527]Native Quest Hook[/url]. It adds [i]bin\x64_dx12\NativeQuestHook.asi[/i] and [i]mods\modzzz_NativeQuestHook[/i].[/*]
 [*]Extract Progress on the Path and copy its [b]bin[/b], [b]dlc[/b] and [b]mods[/b] folders into your Witcher 3 folder (the one that already has [i]bin[/i], [i]content[/i] and [i]mods[/i] in it).[/*]
 [*]Start the game in DirectX 12 and load a save. That's it![/*]
 [/list]
@@ -237,8 +237,10 @@ bin\x64_dx12\winmm.dll
 bin\x64_dx12\NativeQuestHook.asi
 bin\x64_dx12\PotpOverlay.asi
 dlc\dlcProgressOnThePathNG
-mods\modNativeQuestHook
-mods\modProgressOnThePathNG[/code]
+mods\modProgressOnThePathNG
+mods\modzzz_NativeQuestHook[/code]
+
+[b]Already had Native Quest Hook 1.1.0 or older?[/b] Delete [i]mods\modNativeQuestHook[/i]. Its folder is now called [i]modzzz_NativeQuestHook[/i], and the game can't load both.
 
 [b]Use only one ASI loader.[/b] If you already have one for another mod, you don't need a second.
 
@@ -255,6 +257,7 @@ mods\modProgressOnThePathNG[/code]
 [*]Delete [i]modProgressOnThePath.xml[/i] and [i]modProgressOnThePathNG.xml[/i] from [i]bin\config\r4game\user_config_matrix\pc[/i], if they're there.[/*]
 [*]If an earlier version of this mod gave you [i]bin\x64_dx12\dinput8.dll[/i], delete it. Ultimate ASI Loader's [i]winmm.dll[/i] replaces it.[/*]
 [*]From 6.x only: remove Progress on the Path's old merge in Script Merger.[/*]
+[*]If the game ever told you that some mods failed to load, it may have turned Progress on the Path off, and it stays off when you update. Open [i]Documents\The Witcher 3\mods.settings[/i] in Notepad and delete its entry if it's turned off ([i]Enabled=0[/i] or [i]Enabled=false[/i]).[/*]
 [*]Install as above and load your save.[/*]
 [/list]
 
@@ -266,7 +269,7 @@ mods\modProgressOnThePathNG[/code]
 [list]
 [*][b]No vanilla scripts are replaced.[/b] Every script change is an annotation, so there's nothing to merge.[/*]
 [*][b]No quest files are replaced[/b], so it works alongside mods that change the random events, such as Brothers In Arms.[/*]
-[*][b]Load order doesn't matter.[/b] You can remove any priority you set for an older version.[/*]
+[*][b]There's no load order to set.[/b] If you do give your mods priorities, Progress on the Path needs a higher one than Native Quest Hook (a lower number). Where Brothers In Arms goes makes no difference.[/*]
 [/list]
 
 [b]Content from these mods is tracked when they're installed:[/b]
@@ -288,7 +291,7 @@ Yes. Your quests, map, Gwent cards, and the gear you're carrying or have in your
 No. If your save has already met the conditions, they unlock when you load it. If you missed a White Orchard quest on that save, Navigator will have to wait for your next playthrough.
 
 [b]Do I really need Native Quest Hook?[/b]
-Yes, if you want random events tracked. It's what lets this version leave the game's quest files alone.
+Yes. Progress on the Path is built on it and won't load without it. It's also what lets this version leave the game's quest files alone.
 
 [b]Do I still need Shared Utils or Script Merger?[/b]
 Not for this mod.
@@ -339,8 +342,18 @@ The mod's own text is in English. Names that come from the game, such as quests,
 
 [size=5][b]Troubleshooting[/b][/size]
 
-[b]The window doesn't open[/b]
+[b]The game says some mods failed to load[/b]
 [list]
+[*]Check that you have Native Quest Hook 1.1.1 or newer, in [i]mods\modzzz_NativeQuestHook[/i], and that the old [i]mods\modNativeQuestHook[/i] is gone. Progress on the Path can't load without it.[/*]
+[*]If you use [i]Documents\The Witcher 3\mods.settings[/i] or a mod manager to set priorities, check that Progress on the Path has a lower number than Native Quest Hook.[/*]
+[*][b]Turn it back on.[/b] When a mod fails to load, the game turns it off and leaves it off, even after you've fixed the problem. Close the game, open [i]Documents\The Witcher 3\mods.settings[/i] in Notepad, and delete the entries for Progress on the Path and Native Quest Hook if they're turned off ([i]Enabled=0[/i] or [i]Enabled=false[/i]). Other mods may have been turned off too.[/*]
+[*]Check that nothing is left of an older version. Delete everything listed under [b]Updating from 7.x or 6.x[/b], then install this version again.[/*]
+[*]There's no [i]modProgressOnThePath.xml[/i] any more, and nothing in the game's options menu. If you added that file back, delete it.[/*]
+[/list]
+
+[b]The window doesn't open, or there's no prompt on the radial menu[/b]
+[list]
+[*]Check that the game hasn't turned the mod off. See [b]Turn it back on[/b] above.[/*]
 [*]Check that you're running the game in DirectX 12.[/*]
 [*]Check that [i]winmm.dll[/i] and [i]PotpOverlay.asi[/i] are both in [i]bin\x64_dx12[/i].[/*]
 [*]Read [i]bin\x64_dx12\potp_overlay.log[/i]. It says what happened when it started. If there's no log, the ASI loader isn't working.[/*]
@@ -348,7 +361,7 @@ The mod's own text is in English. Names that come from the game, such as quests,
 
 [b]Random events are never marked as finished[/b]
 [list]
-[*]Check that [i]NativeQuestHook.asi[/i] is in [i]bin\x64_dx12[/i] and [i]modNativeQuestHook[/i] is in [i]mods[/i].[/*]
+[*]Check that [i]NativeQuestHook.asi[/i] is in [i]bin\x64_dx12[/i] and [i]modzzz_NativeQuestHook[/i] is in [i]mods[/i].[/*]
 [*]Read [i]bin\x64_dx12\NativeQuestHook.log[/i]. It says whether it started, and why not if it didn't.[/*]
 [/list]
 

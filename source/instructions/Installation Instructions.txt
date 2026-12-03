@@ -2,11 +2,11 @@
 //-------------------- Requirements ----------------------
 //--------------------------------------------------------
 
-This mod requires 'Native Quest Hook'.
+This mod requires 'Native Quest Hook', version 1.1.1 or newer.
 https://www.nexusmods.com/witcher3/mods/15527
 
 Native Quest Hook tells Progress on the Path when the game's random events start
-and finish. Without it, events are not tracked.
+and finish. The mod won't load without it.
 
 This mod also requires 'Ultimate ASI Loader' (the winmm.dll version), by
 ThirteenAG, packaged for Nexus by voidom1.
@@ -36,7 +36,10 @@ the mod's window doesn't open and events are not tracked.
 
 3. Install Native Quest Hook from the link above, into the same Witcher 3
    directory. It adds
-   'bin\x64_dx12\NativeQuestHook.asi' and 'mods\modNativeQuestHook'.
+   'bin\x64_dx12\NativeQuestHook.asi' and 'mods\modzzz_NativeQuestHook'.
+
+   If you had version 1.1.0 or older, delete 'mods\modNativeQuestHook'. The folder
+   has a new name, and the game can't load both.
 
 4. Load a save. That's it!
 
@@ -50,9 +53,11 @@ Open the window from the radial menu, or with the F3 key.
 Progress on the Path no longer replaces any vanilla scripts, so Script Merger is
 not needed.
 
-Progress on the Path replaces none of the game's quest files, so its place in the
-load order doesn't matter, and it works alongside Brothers In Arms and other mods
-that change the random event quests.
+Progress on the Path replaces none of the game's quest files, so it works
+alongside Brothers In Arms and other mods that change the random event quests.
+
+There's no load order to set. If you do give your mods priorities, Progress on the
+Path needs a higher one than Native Quest Hook (a lower number).
 
 //--------------------------------------------------------
 //---------- Updating From Version 7.x or 6.x ------------
@@ -78,7 +83,12 @@ be left behind.
 5. From 6.x only: if you used Script Merger for Progress on the Path, remove its
    old merge and re-run Script Merger for your other mods.
 
-6. Follow the installation steps above, then load your save.
+6. If the game ever told you that some mods failed to load, it may have turned
+   Progress on the Path off, and it stays off when you update. Open
+   'Documents\The Witcher 3\mods.settings' in Notepad and delete its entry if
+   it's turned off ('Enabled=0' or 'Enabled=false').
+
+7. Follow the installation steps above, then load your save.
 
 Shared Utils is no longer needed by this mod.
 
@@ -170,10 +180,26 @@ pt_version()          : Shows the installed version.
 //-------------------- Troubleshooting -------------------
 //--------------------------------------------------------
 
-The window doesn't open
+The window doesn't open, or there's no prompt on the radial menu
+- Check that the game hasn't turned the mod off: see 'The game says some mods
+  failed to load' below.
 - Check that 'PotpOverlay.asi' and Ultimate ASI Loader's 'winmm.dll' are in
   'bin\x64_dx12', and that you're running the DirectX 12 version of the game.
 - 'bin\x64_dx12\potp_overlay.log' says what the overlay found when it started.
+
+The game says some mods failed to load
+- Check that you have Native Quest Hook 1.1.1 or newer, in
+  'mods\modzzz_NativeQuestHook', and that the old 'mods\modNativeQuestHook' is
+  gone. This mod can't load without it.
+- If you set priorities in 'mods.settings', check that Progress on the Path has a
+  lower number than Native Quest Hook.
+- When a mod fails to load, the game turns it off and leaves it off, even after
+  you've fixed the problem. Close the game, open
+  'Documents\The Witcher 3\mods.settings' in Notepad, and delete the entries for
+  Progress on the Path and Native Quest Hook if they're turned off ('Enabled=0'
+  or 'Enabled=false').
+- Check that nothing is left of an older version: see 'Updating From Version 7.x
+  or 6.x' above.
 
 Nothing is being tracked
 - The tracker starts after the prologue. Give it a few seconds after loading a
@@ -181,8 +207,8 @@ Nothing is being tracked
 - Run pt_reload() from the console to rebuild it.
 
 Random events are never marked as finished
-- Check that 'NativeQuestHook.asi' is in 'bin\x64_dx12' and 'modNativeQuestHook'
-  is in 'mods'.
+- Check that 'NativeQuestHook.asi' is in 'bin\x64_dx12' and
+  'modzzz_NativeQuestHook' is in 'mods'.
 - 'bin\x64_dx12\NativeQuestHook.log' says whether it started, and why not if it
   didn't.
 
