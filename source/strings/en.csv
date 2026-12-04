@@ -577,8 +577,8 @@
 2116568538||PotP_Event_TheFlameOfHatred_NG_1_Description|<font color="#D7D23A">~ The Flame of Hatred ~</font><br/>Talk to the priest
 2116568539||PotP_Event_TheFlameOfHatred_NG_2_Description|<font color="#D7D23A">~ The Ambush ~</font><br/>Investigate a report of bandits in the area
 2116568540||PotP_Event_TheMostTruestOfBasilisks_NG_Description|<font color="#D7D23A">~ The Most Truest of Basilisks ~</font><br/>Investigate the beast tamer and his "Basilisk"
-2116568541||PotP_Event_ThePriceOfPassage_NG_1_Description|<font color="#D7D23A">~ The Price of Passage ~</font><br/>Approach the Redanian soldiers
-2116568542||PotP_Event_ThePriceOfPassage_NG_2_Description|<font color="#D7D23A">~ Another Price of Passage ~</font><br/>Approach the Redanian soldiers
+2116568541||PotP_Event_ThePriceOfPassage_NG_1_Description|<font color="#D7D23A">~ The Price of Passage ~</font><br/>Approach the Redanian soldiers. Pay them, or you will miss the next encounter.
+2116568542||PotP_Event_ThePriceOfPassage_NG_2_Description|<font color="#D7D23A">~ Another Price of Passage ~</font><br/>Approach the Redanian soldiers. Refuse to pay, or you will miss the last encounter.
 2116568543||PotP_Event_ThePriceOfPassage_NG_3_Description|<font color="#D7D23A">~ The Final Price of Passage ~</font><br/>Approach the Redanian soldiers
 2116568544||PotP_Event_WitchHunterRaids_NG_Description|<font color="#D7D23A">~ Witch Hunter Raids ~</font><br/>Interfere with the Mage's arrest
 2116568545||PotP_Event_CallOfTheWild_NG_Description|<font color="#D7D23A">~ Call of the Wild ~</font><br/>Investigate a Werewolf sighting in the area (9:00PM - 5:00AM)
@@ -792,6 +792,7 @@
 2116569387||potp_missable_warning_foot|Missable Only, on the overlay's Quests tab, lists every missable quest and what closes it off.
 2116568588||potp_missable_journal_title|Missable Quest - [KIND]
 2116568589||potp_missable_journal_now|Its point of no return is in the quest you are playing now. Finish this first!
+2116569661||PotP_Preview_Missable_32|Random events that only happen after the right choice in an earlier one
 2116568590||potp_missable_journal_missed|Missed: this quest can no longer be completed.
 2116568591||potp_missable_journal_done|Completed in time.
 2116568592||potp_missable_listtag_open|<font color="#D79D3A">[M]</font>
@@ -816,6 +817,11 @@
 2116568611||potp_missable_tip_fake_papers|If Albin dies, don't tell the merchant.
 2116568612||potp_missable_tip_playing_hearts|Beat Olgierd at Gwent before you start 'Scenes From a Marriage', and Shani before you go to the Alchemy Inn.
 2116568613||potp_missable_tip_mage_at_stake|Only if you met him in 'A Matter of Life and Death', once that's over. Free him at the stake: walking away leaves him to burn.
+2116569662||potp_missable_tip_grateful_merchant|Save the merchants in 'Caravan Attack'. At least one has to survive.
+2116569663||potp_missable_tip_mercy_of_strangers|Untie the deserter in the first 'At the Mercy of Strangers', in Velen.
+2116569664||potp_missable_tip_another_price|Pay the soldiers in 'The Price of Passage'. If you refuse, they skip this one and go straight to the last.
+2116569665||potp_missable_tip_final_price|Refuse to pay the second time, in 'Another Price of Passage'. For all three, pay the first time, then refuse.
+2116569666||potp_missable_tip_ambush|Stand up to the priest in 'The Flame of Hatred'. Ignore him and it never happens.
 ;
 ;---------------------------------------------------
 ;-- The quest journal
@@ -1754,4 +1760,4 @@
 2116569660||potp_ov_show_the_book|Show the Book
 ;overlay-text-end
 ;
-; Next id: 2116569661
+; Next id: 2116569667

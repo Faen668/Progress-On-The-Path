@@ -166,6 +166,14 @@ function PotP_DefineMissables_Choices(catalog: CPotP_Catalog)
 	// 'Burlap is the New Stripe' only happens if Syanna dies.
 	catalog.BeginMissableGroup("PotP_Preview_Missable_26", PotP_M_Choice, "PotP_TrackingGroup_MainQuests_BloodAndWine_15", PotP_T_Completed);
 	catalog.AddMissable("PotP_TrackingGroup_SideQuests_Toussaint_25");
+
+	// How an earlier event went decides whether each of these ever happens: the missed blocks in EventDefinitions.
+	catalog.BeginMissableGroup("PotP_Preview_Missable_32", PotP_M_Choice);
+	catalog.AddMissable("PotP_TrackingGroup_RandomEvents_Velen_14", "potp_missable_tip_grateful_merchant");
+	catalog.AddMissable("PotP_TrackingGroup_RandomEvents_Novigrad_02", "potp_missable_tip_mercy_of_strangers");
+	catalog.AddMissable("PotP_TrackingGroup_RandomEvents_Novigrad_17", "potp_missable_tip_another_price");
+	catalog.AddMissable("PotP_TrackingGroup_RandomEvents_Novigrad_18", "potp_missable_tip_final_price");
+	catalog.AddMissable("PotP_TrackingGroup_RandomEvents_Novigrad_19", "potp_missable_tip_ambush");
 }
 
 //---------------------------------------------------
