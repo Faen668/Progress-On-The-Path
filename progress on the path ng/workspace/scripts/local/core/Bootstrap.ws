@@ -419,6 +419,7 @@ public function PotP_AddCraftLabel(title: string, label: string)
 @addMethod(CR4CraftingMenu)
 private function PotP_PrepareCraftingLabels()
 {
+	var schematics	: array<name> = GetWitcherPlayer().GetCraftingSchematicsNames();	// not the menu's own list: W3EE's holds something else
 	var schematic	: SCraftingSchematic;
 	var title		: string;
 	var tagged		: string;
@@ -426,9 +427,9 @@ private function PotP_PrepareCraftingLabels()
 
 	theGame.PotP_ClearCraftLabels();
 
-	for (Idx = 0; Idx < m_schematicList.Size(); Idx += 1)
+	for (Idx = 0; Idx < schematics.Size(); Idx += 1)
 	{
-		if (!m_craftingManager.GetSchematic(m_schematicList[Idx], schematic))
+		if (!m_craftingManager.GetSchematic(schematics[Idx], schematic))
 		{
 			continue;
 		}

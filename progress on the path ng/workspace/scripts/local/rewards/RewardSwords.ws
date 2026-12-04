@@ -24,6 +24,14 @@ function PotP_ScaleRewardSword(inv: CInventoryComponent, item: SItemUniqueId, le
 	var other_base : name;
 	var steps : int;
 
+	// W3EE gives every sword its damage itself, whatever Geralt's level, and does it inside GetItemLevel: ours would
+	// fight it and pile more on. So with W3EE only the perks grow.
+	if (PotP_UsingW3EE())
+	{
+		PotP_GrowRewardSword(inv, item, level);
+		return;
+	}
+
 	switch (inv.GetItemCategory(item))
 	{
 		case 'steelsword':
@@ -167,17 +175,15 @@ function PotP_LearnRewardSwordSchematic(sword: name, silent: bool)
 	}
 }
 
-// A sword made from its diagram comes in at Geralt's level, as a given one does
-@wrapMethod(W3CraftingManager) function Craft(schemName: name, out item: SItemUniqueId) : ECraftingException
+// A sword made from its diagram comes in at Geralt's level, as a given one does. On the menu and not the crafting
+// manager's Craft, as W3EE gives that another parameter, and a wrap that doesn't match stops the whole mod loading.
+@wrapMethod(CR4CraftingMenu) function CreateItem(schematic: name)
 {
-	var result : ECraftingException;
-
-	result = wrappedMethod(schemName, item);
-	if (result == ECE_NoException && (schemName == 'PotP Pathfinder schematic' || schemName == 'PotP Navigator schematic'))
+	wrappedMethod(schematic);
+	if (schematic == 'PotP Pathfinder schematic' || schematic == 'PotP Navigator schematic')
 	{
 		PotP_ScaleRewardSwords();
 	}
-	return result;
 }
 
 //---------------------------------------------------
